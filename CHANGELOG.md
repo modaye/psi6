@@ -2,6 +2,8 @@
 
 ## 0.8.0
 
+- **按角色与状态拆分前景色。** 之前所有填充共用一个 `color_on_primary`：品牌色要求默认底黑字、悬停底白字时表达不了。新增 `color_on_primary_hover` / `color_on_primary_pressed`、`color_on_danger` / `color_on_danger_hover` / `color_on_danger_pressed`、`color_on_success` / `color_on_warning` / `color_on_info`。留空时回退 `color_on_primary`；危险角色的悬停与按下再回退到解析后的 `color_on_danger`。主按钮、危险按钮、徽标、标签选中和按钮内的加载圆弧都改用对应角色的前景色。现有主题不设新字段，视觉不变。`contrast_notes` 增加危险、成功、警告、信息四对角色文字检查。
+
 - **`Card(elevated=True)` 的投影跟随主题。** 之前用写死的 `#1B1916`：在浅色画布上是柔和的一层，在深色画布上却比背景（`#1a1816`）更黑，浮起的卡片变成一圈硬边。现在投影色由当前画布推导（比画布暗一档），并在 `PaletteChange` / `StyleChange` 时重算。投影不再是唯一一处绕过 token 的颜色。
 
 - **`PressScaleFilter` 修掉半构造期的崩溃。** `QObject.__init__` 期间 Qt 就可能回调 `eventFilter`，那时 `_host` 还没赋值，会抛 `AttributeError`。加类级默认值兜底。`OverlayManager` 之前踩过同一个坑。

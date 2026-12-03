@@ -714,15 +714,15 @@ QLabel#psi6Badge[tone="success"] {{
 }}
 QLabel#psi6Badge[tone="warning"] {{
     background: {t.color_warning};
-    color: {t.color_on_primary};
+    color: {t.color_on_warning};
 }}
 QLabel#psi6Badge[tone="error"] {{
     background: {t.color_danger};
-    color: {t.color_on_primary};
+    color: {t.color_on_danger};
 }}
 QLabel#psi6Badge[tone="info"] {{
     background: {t.color_info};
-    color: {t.color_on_primary};
+    color: {t.color_on_info};
 }}
 QWidget#psi6BusyOverlay {{
     background: {t.color_overlay};
@@ -1595,8 +1595,8 @@ QPushButton {{
     {frame}
     font-weight: {title_w};
 }}
-QPushButton:hover {{ background: {primary_hover}; }}
-QPushButton:pressed {{ background: {primary_pressed}; }}
+QPushButton:hover {{ background: {primary_hover}; color: {t.color_on_primary_hover}; }}
+QPushButton:pressed {{ background: {primary_pressed}; color: {t.color_on_primary_pressed}; }}
 QPushButton:disabled {{
     background: {t.color_bg};
     color: {t.color_disabled};
@@ -1615,12 +1615,12 @@ QPushButton[psi6Loading="true"] {{
         return f"""\
 QPushButton {{
     background: {t.color_danger};
-    color: {t.color_on_primary};
+    color: {t.color_on_danger};
     {frame}
     font-weight: {title_w};
 }}
-QPushButton:hover {{ background: {danger_hover}; }}
-QPushButton:pressed {{ background: {danger_pressed}; }}
+QPushButton:hover {{ background: {danger_hover}; color: {t.color_on_danger_hover}; }}
+QPushButton:pressed {{ background: {danger_pressed}; color: {t.color_on_danger_pressed}; }}
 QPushButton:disabled {{
     background: {t.color_bg};
     color: {t.color_disabled};
@@ -1733,7 +1733,7 @@ QPushButton {{
 }}
 {tone_rules}
 QPushButton:hover {{ border-color: {t.color_primary}; color: {t.color_text}; }}
-QPushButton:checked {{ background: {t.color_info}; color: {t.color_on_primary}; border: none; }}
+QPushButton:checked {{ background: {t.color_info}; color: {t.color_on_info}; border: none; }}
 QPushButton:disabled {{ color: {t.color_disabled}; background: {t.color_bg}; border-color: {t.color_border_subtle}; }}"""
     if kind == "psi6NavItem":
         # 选中项：``color_selected`` 填充 + 左侧 2px 主色竖条 + 主色图标（02 §2、D11）。
