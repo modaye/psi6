@@ -4,8 +4,11 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from pathlib import Path
 
-from PySide6.QtCore import Property, QEvent, Qt, Signal
+from PySide6.QtCore import Property, QEvent, QRectF, QSize, Qt, Signal
+from PySide6.QtGui import QIcon, QImage, QPainter, QPixmap
+from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import (
     QButtonGroup,
     QHBoxLayout,
@@ -21,6 +24,67 @@ from psi6.theme.runtime import token_color as theme_color
 from psi6.theme.runtime import token_int
 from psi6.ui import motion
 from psi6.ui.icon import Icon, IconButton
+
+# 品牌图标按 24px 逻辑像素的方框等比缩放，留出 36px 底色块的呼吸空间。
+_BRAND_IMAGE_EXTENT = 24
+_IMAGE_SUFFIXES = {".svg", ".png", ".jpg", ".jpeg", ".bmp", ".webp", ".ico"}
+
+
+def _is_image_path(source: str | QIcon | QPixmap) -> bool:
+    return isinstance(source, str) and Path(source).suffix.lower() in _IMAGE_SUFFIXES
+
+
+def _fit_pixmap(source: QPixmap, extent: int, ratio: float) -> QPixmap:
+    box = QSize(round(extent * ratio), round(extent * ratio))
+    scaled = source.scaled(
+        box, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation
+    )
+    scaled.setDevicePixelRatio(ratio)
+    return scaled
+
+
+def _brand_pixmap(source: str | QIcon | QPixmap, extent: int, ratio: float) -> QPixmap:
+    """把品牌图标统一成 ``extent`` 逻辑像素内的位图。SVG 按 viewBox 等比缩放。"""
+
+    ratio = max(1.0, float(ratio))
+    if isinstance(source, QIcon):
+        pixels = QSize(round(extent * ratio), round(extent * ratio))
+        pix = source.pixmap(pixels)
+        return pix if pix.isNull() else _fit_pixmap(pix, extent, ratio)
+    if isinstance(source, QPixmap):
+        return source if source.isNull() else _fit_pixmap(source, extent, ratio)
+    path = Path(str(source)).expanduser()
+    if not path.is_file():
+        raise FileNotFoundError(f"品牌图标文件不存在：{path}")
+    if path.suffix.lower() != ".svg":
+        pix = QPixmap(str(path))
+        return pix if pix.isNull() else _fit_pixmap(pix, extent, ratio)
+    return _svg_pixmap(path, extent, ratio)
+
+
+def _svg_pixmap(path: Path, extent: int, ratio: float) -> QPixmap:
+    renderer = QSvgRenderer(str(path))
+    if not renderer.isValid():
+        return QPixmap()
+    box = renderer.defaultSize()
+    if box.isEmpty():
+        box = renderer.viewBoxF().size().toSize()
+    if box.isEmpty():
+        box = QSize(extent, extent)
+    scale = extent / max(1, max(box.width(), box.height()))
+    logical = QSize(max(1, round(box.width() * scale)), max(1, round(box.height() * scale)))
+    pixels = QSize(
+        max(1, round(logical.width() * ratio)), max(1, round(logical.height() * ratio))
+    )
+    image = QImage(pixels, QImage.Format.Format_ARGB32_Premultiplied)
+    image.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(image)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+    renderer.render(painter, QRectF(0, 0, pixels.width(), pixels.height()))
+    painter.end()
+    pix = QPixmap.fromImage(image)
+    pix.setDevicePixelRatio(ratio)
+    return pix
 
 
 @dataclass(frozen=True)
@@ -75,6 +139,12 @@ class Sidebar(QWidget):
         mark_layout.setContentsMargins(0, 0, 0, 0)
         self._brand_icon = Icon("file", size=18, tone="success")
         mark_layout.addWidget(self._brand_icon, alignment=Qt.AlignmentFlag.AlignCenter)
+        self._brand_image = QLabel()
+        self._brand_image.setObjectName("psi6BrandImage")
+        self._brand_image.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self._brand_image.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
+        self._brand_image.hide()
+        mark_layout.addWidget(self._brand_image, alignment=Qt.AlignmentFlag.AlignCenter)
         brand_row.addWidget(self._mark)
         names = QVBoxLayout()
         names.setContentsMargins(0, 0, 0, 0)
@@ -209,13 +279,36 @@ class Sidebar(QWidget):
         if button is not None:
             button.setChecked(True)
 
-    def set_brand(self, title: str, caption: str = "", icon: str = "file") -> None:
-        """侧栏顶部的产品名、一行小字和图标。"""
+    def set_brand(
+        self, title: str, caption: str = "", icon: str | QIcon | QPixmap = "file"
+    ) -> None:
+        """侧栏顶部的产品名、一行小字和图标。
+
+        ``icon`` 可以是注册的图标名，也可以是 ``QPixmap``、``QIcon`` 或
+        ``.svg`` / 位图文件路径。品牌图按原样显示、等比缩进槽位，不跟着 token 换色。
+        """
 
         self._heading.setText(title)
         self._caption.setText(caption)
         self._caption.setVisible(bool(caption) and not self._compact)
-        self._brand_icon.set_name(icon)
+        if isinstance(icon, (QIcon, QPixmap)) or _is_image_path(icon):
+            pix = _brand_pixmap(icon, _BRAND_IMAGE_EXTENT, self.devicePixelRatioF())
+            if not pix.isNull():
+                ratio = max(1.0, pix.devicePixelRatioF())
+                self._brand_image.setPixmap(pix)
+                self._brand_image.setFixedSize(
+                    QSize(
+                        max(1, round(pix.width() / ratio)),
+                        max(1, round(pix.height() / ratio)),
+                    )
+                )
+                self._brand_image.show()
+                self._brand_icon.hide()
+                return
+        self._brand_image.hide()
+        self._brand_image.clear()
+        self._brand_icon.set_name(str(icon))
+        self._brand_icon.show()
 
     def set_badge(self, page_id: str, badge: str) -> None:
         """更新某一项右侧的计数。空字符串会把计数拿掉。"""
@@ -461,7 +554,11 @@ class AppShell(QWidget):
 
         return self.sidebar.pinned_button(page_id)
 
-    def set_brand(self, title: str, caption: str = "", icon: str = "file") -> None:
+    def set_brand(
+        self, title: str, caption: str = "", icon: str | QIcon | QPixmap = "file"
+    ) -> None:
+        """侧栏品牌区。``icon`` 接受注册名、``QPixmap`` / ``QIcon`` 或图片路径。"""
+
         self.sidebar.set_brand(title, caption, icon)
 
     def set_badge(self, page_id: str, badge: str) -> None:
