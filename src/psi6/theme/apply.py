@@ -1780,8 +1780,12 @@ QLabel#psi6NavLabel {{
     color: {t.color_sidebar_text};
     background: transparent;
 }}
-QPushButton:checked QLabel#psi6NavLabel {{
-    color: {t.color_primary};
+/* 选中墨色挂在标签自己的属性上，不写 ``QPushButton:checked QLabel``：
+   Qt 的后代选择器不识别祖先的伪状态，那条规则对每个导航项都成立，
+   所有标签都会被画成选中态。文字用 ``color_text`` 而不是 ``color_primary``，
+   主色留给图标与竖条（D11），浅色选中填充上的小字才保得住对比度。 */
+QLabel#psi6NavLabel[psi6Selected="on"] {{
+    color: {t.color_text};
     font-weight: {title_w};
 }}
 QLabel#psi6NavCaption {{

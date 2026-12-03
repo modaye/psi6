@@ -2,6 +2,8 @@
 
 ## 0.8.0
 
+- **导航标签的选中墨色不再漏给每一项。** Qt 的后代选择器不识别祖先的 `:checked`，原来的 `QPushButton:checked QLabel#psi6NavLabel` 对每个导航项都成立，所有标签都被画成主色加粗。标签改为按自身的 `psi6Selected` 属性着色：未选中 `color_sidebar_text`，选中 `color_text` 加标题字重；主色只留给图标和竖条（D11），浅色选中填充上的小字不再有对比度问题。
+
 - **`Card(elevated=True)` 的投影跟随主题。** 之前用写死的 `#1B1916`：在浅色画布上是柔和的一层，在深色画布上却比背景（`#1a1816`）更黑，浮起的卡片变成一圈硬边。现在投影色由当前画布推导（比画布暗一档），并在 `PaletteChange` / `StyleChange` 时重算。投影不再是唯一一处绕过 token 的颜色。
 
 - **`PressScaleFilter` 修掉半构造期的崩溃。** `QObject.__init__` 期间 Qt 就可能回调 `eventFilter`，那时 `_host` 还没赋值，会抛 `AttributeError`。加类级默认值兜底。`OverlayManager` 之前踩过同一个坑。
