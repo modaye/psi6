@@ -32,6 +32,30 @@ _TOAST_WIDTH = 320
 _CARD_GAP = 8
 
 
+def _float_reserve(host: QWidget) -> int:
+    """宿主上浮动件底部占掉的高度。没有浮动件时为 0。
+
+    走 ``property`` 而不是 ``getattr``：``OverlayManager.for_host`` 用
+    ``setProperty`` 挂在宿主上，Python 属性访问取不到它。
+    只读宿主属性、不 import 悬浮组件：``toast`` 是被广泛导入的基础件，
+    反向依赖会形成循环。
+    """
+
+    try:
+        manager = host.property("psi6OverlayManager")
+    except RuntimeError:  # 宿主正在销毁
+        return 0
+    if manager is None:
+        return 0
+    reserved = getattr(manager, "reserved_bottom", None)
+    if not callable(reserved):
+        return 0
+    try:
+        return max(0, int(reserved()))
+    except RuntimeError:
+        return 0
+
+
 def _announce(widget: QWidget, message: str) -> None:
     """把这条通知播报给读屏软件（polite live region）。读屏桥缺失时静默失败。"""
 
@@ -305,7 +329,7 @@ class ToastHost(QWidget):
         return total
 
     def _place(self) -> None:
-        """贴在窗口右下角。堆栈向上长高，不盖住底栏和状态栏。"""
+        """贴在窗口右下角。堆栈向上长高，不盖住底栏、状态栏和浮动件。"""
 
         host = self._window
         margin = 16
@@ -319,6 +343,9 @@ class ToastHost(QWidget):
             bar = status()
             if bar is not None and bar.isVisible():
                 status_h = bar.height()
-        y = max(margin, host.height() - needed - margin - status_h)
+        # 再让开浮动件：悬浮按钮常驻右下角，通知压在它上面两样都看不清。
+        # 用 ``getattr`` 取管理器而不是 import 悬浮组件：``toast`` 被基础件广泛导入，
+        # 反向依赖会拉出循环。
+        y = max(margin, host.height() - needed - margin - status_h - _float_reserve(host))
         self.move(x, y)
         self.raise_()

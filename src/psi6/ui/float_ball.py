@@ -166,7 +166,11 @@ class FloatBall(QWidget):
         self.update()
 
     def show(self) -> None:  # type: ignore[override]
-        """第一次显示时才变成置顶圆窗。未显示就销毁时，这些标志会让原生层崩溃。"""
+        """第一次显示时才变成置顶圆窗。未显示就销毁时，这些标志会让原生层崩溃。
+
+        ``WindowDoesNotAcceptFocus`` 是「点击不抢前台」的唯一需要：Qt 为它设上
+        ``WS_EX_NOACTIVATE`` 并处理 ``WM_MOUSEACTIVATE``。自己手写那两条反而无效。
+        """
 
         if not self._floated:
             self._floated = True
@@ -174,6 +178,7 @@ class FloatBall(QWidget):
                 Qt.WindowType.FramelessWindowHint
                 | Qt.WindowType.Tool
                 | Qt.WindowType.WindowStaysOnTopHint
+                | Qt.WindowType.WindowDoesNotAcceptFocus
             )
             self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
             self.setAttribute(Qt.WidgetAttribute.WA_NoSystemBackground, True)

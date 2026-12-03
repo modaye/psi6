@@ -29,6 +29,7 @@ from psi6.theme.apply import apply_psi6_button_style
 from psi6.theme.builtin import Compact, CompactDark, ModernDark
 from psi6.theme.theme import Theme
 from psi6.ui.action_bar import ActionBar
+from psi6.ui.actions import ActionSpec, ActionStore
 from psi6.ui.app_shell import AppShell, NavDestination
 from psi6.ui.banner import Banner
 from psi6.ui.buttons import danger_button, ghost_button, primary_button, text_button
@@ -39,11 +40,16 @@ from psi6.ui.data_table import DataTable, TableColumn
 from psi6.ui.desktop_window import DesktopWindow
 from psi6.ui.empty_state import EmptyState
 from psi6.ui.file_input import FileInput, FolderInput
+from psi6.ui.floating.desktop_icon import DesktopFloatIcon
+from psi6.ui.floating.floating_button import FloatingButton
+from psi6.ui.floating.floating_toolbar import FloatingToolbar
+from psi6.ui.floating.held_radial import HeldRadial
 from psi6.ui.form import FormError, pydantic_form
 from psi6.ui.icon import IconButton
 from psi6.ui.log_console import LogConsole
 from psi6.ui.log_panel import LogPanel
 from psi6.ui.property_list import PropertyList
+from psi6.ui.radial.radial_menu import RadialMenu
 from psi6.ui.search_field import SearchField
 from psi6.ui.segmented import SegmentedControl
 from psi6.ui.status_badge import StatusBadge
@@ -79,6 +85,7 @@ _DESTINATIONS = (
     NavDestination("states", "状态", "circle-dot"),
     NavDestination("theme", "主题", "sun"),
     NavDestination("workbench", "多视图", "layout-dashboard"),
+    NavDestination("floating", "浮动", "spark"),
     NavDestination("compose", "组合", "grid"),
 )
 
@@ -96,6 +103,9 @@ class KitWindow(DesktopWindow):
         self._focus_note: QLabel | None = None
         self._motion_note: QLabel | None = None
         self._motion_switch: Switch | None = None
+        self._radial: RadialMenu | None = None
+        self._held: HeldRadial | None = None
+        self._toolbar: FloatingToolbar | None = None
         self.resize(1180, 760)
         self.shell = AppShell(_DESTINATIONS, title="psi6")
         self._banner = Banner()
@@ -121,6 +131,7 @@ class KitWindow(DesktopWindow):
             "states": self._page_states,
             "theme": self._page_theme,
             "workbench": self._page_workbench,
+            "floating": self._page_floating,
             "compose": self._page_compose,
         }
         for page_id, factory in pages.items():
@@ -917,6 +928,306 @@ class KitWindow(DesktopWindow):
         open_doc()
         open_doc()
         return self._wrap(header, body)
+
+    def _page_floating(self) -> QWidget:
+        """浮动组件：两个悬浮入口的形状、变体、角标与展开。
+
+        这些控件都是**绝对定位**的（按锚点放在宿主里），所以不能塞进 layout：
+        布局会和锚点互相覆盖。每个演示位是一个固定尺寸的空容器，按钮以它为宿主。
+        """
+
+        header = PageHeader(
+            "浮动",
+            hint="窗口内悬浮入口与桌面悬浮图标。点按钮会真的弹出 / 收起面板。",
+            icon="spark",
+        )
+        body = QWidget()
+        layout = QVBoxLayout(body)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(16)
+
+        store = ActionStore(self)
+        counter = {"n": 0}
+
+        def make_callback(name: str):
+            """闭包，避免 lambda 默认参数让类型检查器推不出类型。"""
+
+            def run() -> None:
+                self._float_bump(counter, name)
+
+            return run
+
+        for key, text, icon in (
+            ("shot", "截图", "monitor"),
+            ("pin", "贴图", "copy"),
+            ("ocr", "识别", "search"),
+        ):
+            store.add(
+                ActionSpec(key, text, icon=icon, callback=make_callback(text)),
+            )
+
+        window_row = QHBoxLayout()
+        window_row.setSpacing(20)
+        self._float_buttons: list[FloatingButton] = []
+        self._float_icons: list[DesktopFloatIcon] = []
+        for label, variant in (("surface", "surface"), ("solid", "solid")):
+            button = self._float_cell(window_row, label, expandable=True)
+            button.set_variant(variant)
+            button.set_tooltip(f"助手（{label}）")
+            button.set_actions(store)
+            self._float_buttons.append(button)
+        for label, configure in (
+            ("角标 7", lambda item: item.set_badge("7")),
+            ("99+", lambda item: item.set_badge("150")),
+            ("加载", lambda item: item.set_loading(True)),
+            ("禁用", lambda item: item.set_enabled_look(False)),
+        ):
+            button = self._float_cell(window_row, label)
+            configure(button)
+            self._float_buttons.append(button)
+        window_row.addStretch(1)
+        layout.addLayout(window_row)
+
+        desktop_row = QHBoxLayout()
+        desktop_row.setSpacing(20)
+        # 桌面图标是顶层窗口，不能在建页时就创建：那会在桌面上留下三个没人管的窗口。
+        # 这里只放说明，真正的实例在点了「在桌面显示图标」之后才建。
+        for label in ("桌面 surface", "桌面 solid", "桌面 角标"):
+            desktop_row.addWidget(self._float_label(label))
+        desktop_row.addStretch(1)
+        layout.addLayout(desktop_row)
+
+        actions = QHBoxLayout()
+        actions.setSpacing(8)
+        show_desktop = ghost_button("在桌面显示图标")
+        hide_desktop = ghost_button("收回桌面图标")
+        show_desktop.setProperty("floatAction", "show-desktop")
+        hide_desktop.setProperty("floatAction", "hide-desktop")
+        show_desktop.clicked.connect(self._show_float_icons)
+        hide_desktop.clicked.connect(self._hide_float_icons)
+        actions.addWidget(show_desktop)
+        actions.addWidget(hide_desktop)
+        actions.addStretch(1)
+        layout.addLayout(actions)
+
+        radial_row = QHBoxLayout()
+        radial_row.setSpacing(8)
+        for label, variant in (
+            ("环形 8 项", "ring"),
+            ("扇形 6 项", "pie"),
+            ("紧凑 6 项", "compact"),
+        ):
+            trigger = ghost_button(label)
+            trigger.setProperty("radialCase", variant)
+            trigger.clicked.connect(self._radial_launcher(variant))
+            radial_row.addWidget(trigger)
+
+        held_button = ghost_button("按住右键试轮盘")
+        held_button.setProperty("radialCase", "held")
+        held_button.setToolTip("在这个按钮上按住右键不放，甩向一个方向再松手")
+        held_button.pressed.connect(self._begin_held)
+        held_button.released.connect(self._end_held)
+        radial_row.addWidget(held_button)
+
+        toolbar_button = ghost_button("显隐工具条")
+        toolbar_button.setProperty("floatAction", "toolbar")
+        toolbar_button.clicked.connect(self._toggle_toolbar)
+        radial_row.addWidget(toolbar_button)
+        radial_row.addStretch(1)
+        layout.addLayout(radial_row)
+
+        self._float_status = QLabel("点一个悬浮入口试试。桌面图标是独立窗口，不跟随本窗口。")
+        self._float_status.setObjectName("psi6Hint")
+        layout.addWidget(self._float_status)
+        layout.addStretch(1)
+        return self._wrap(header, body)
+
+    def _float_cell(
+        self, row: QHBoxLayout, label: str, *, expandable: bool = False
+    ) -> FloatingButton:
+        """一个固定尺寸的演示位：容器当宿主，按钮按锚点落在其中。
+
+        这些控件是绝对定位的，不能进 layout：布局会把它们挪到布局器算的位置，
+        和锚点互相覆盖。所以演示位是固定尺寸的空容器。
+        """
+
+        host = QWidget()
+        # 竖向留出面板空间：贴顶的按钮朝下展开，三格还要各自一个 48px。
+        host.setFixedSize(96, 240)
+        host.setProperty("floatCell", label)
+        button = FloatingButton(
+            host,
+            icon="spark",
+            tooltip=label,
+            expandable=expandable,
+            edge="top",
+            offset=0.0,
+        )
+        if expandable:
+            # 贴顶时默认会往上展开，在这个小容器里必然越界，改成朝下。
+            button.set_expand("down")
+        button.show()
+        row.addWidget(self._float_label(label, host))
+        return button
+
+    def _float_label(self, text: str, above: QWidget | None = None) -> QWidget:
+        """一个演示位：上面是控件（若有），下面是说明文字。"""
+
+        cell = QWidget()
+        layout = QVBoxLayout(cell)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(6)
+        if above is not None:
+            layout.addWidget(above, alignment=Qt.AlignmentFlag.AlignCenter)
+        caption = QLabel(text)
+        caption.setObjectName("psi6Hint")
+        caption.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        layout.addWidget(caption)
+        return cell
+
+    def _show_float_icons(self) -> None:
+        """把三个桌面图标放到主屏右下角。
+
+        它们不在 kit 关闭时自动消失（顶层窗口的语义就是如此），所以这里显式提供收回。
+        上一次已经建过就直接显示，不重复创建。
+        """
+
+        if not self._float_icons:
+            cases = (
+                ("桌面 surface", "surface", ""),
+                ("桌面 solid", "solid", ""),
+                ("桌面 角标", "surface", "3"),
+            )
+            for label, variant, badge in cases:
+                icon = DesktopFloatIcon(icon="monitor", tooltip=label, variant=variant)
+                if badge:
+                    icon.set_badge(badge)
+                self._float_icons.append(icon)
+        offset = 0
+        for icon in self._float_icons:
+            icon.place_default()
+            icon.move(icon.x(), max(0, icon.y() - offset))
+            offset += icon.height() + 12
+            icon.show()
+            icon.raise_()
+        self._float_status.setText("桌面图标已显示。它们不随本窗口关闭，用「收回」清掉。")
+
+    def _hide_float_icons(self) -> None:
+        for icon in self._float_icons:
+            icon.close()
+        self._float_status.setText("桌面图标已收回。")
+
+    def _radial_launcher(self, variant: str):
+        """闭包：按钮点下去打开指定形态。避免 lambda 默认参数让类型检查器推不出类型。"""
+
+        def run() -> None:
+            self._open_radial(variant)
+
+        return run
+
+    def _begin_held(self) -> None:
+        """按住式入口：在按钮上按住右键，轮盘出来，甩向方向松手执行。"""
+
+        from PySide6.QtGui import QCursor
+
+        from psi6.ui.actions import ActionSpec
+        from psi6.ui.floating.held_radial import HeldRadial
+        from psi6.ui.radial.radial_menu import RadialMenu
+
+        if self._radial is None:
+            self._radial = RadialMenu(self, title="按住选择")
+            for key, text, icon in (
+                ("up", "向上", "download"),
+                ("right", "向右", "send"),
+                ("down", "向下", "refresh"),
+                ("left", "向左", "arrow-left"),
+            ):
+                self._radial.add_action(
+                    ActionSpec(
+                        key,
+                        text,
+                        icon=icon,
+                        callback=lambda: None,
+                    )
+                )
+            self._held = HeldRadial(self._radial, hold_ms=0)
+        held = self._held
+        if held is not None:
+            held.press(QCursor.pos(), Qt.MouseButton.RightButton)
+
+    def _end_held(self) -> None:
+        from PySide6.QtGui import QCursor
+
+        if self._held is not None and self._held.is_active():
+            self._held.release(QCursor.pos())
+
+    def _toggle_toolbar(self) -> None:
+        """贴边工具条：收起只剩把手，展开沿边排开。"""
+
+        from psi6.ui.actions import ActionSpec
+        from psi6.ui.floating.floating_toolbar import FloatingToolbar
+
+        if self._toolbar is None:
+            self._toolbar = FloatingToolbar(self, name="kit-tools", text="工具", edge="right")
+            for key, text, icon in (
+                ("shot", "截图", "monitor"),
+                ("pin", "贴图", "copy"),
+                ("ocr", "识别", "search"),
+                ("send", "发送", "send"),
+            ):
+                self._toolbar.add_action(ActionSpec(key, text, icon=icon, callback=lambda: None))
+            self._toolbar.show()
+            self._toolbar.expand()
+        else:
+            self._toolbar.toggle()
+
+    def _open_radial(self, variant: str) -> None:
+        """在当前光标处打开轮盘，演示三种形态。"""
+
+        from PySide6.QtGui import QCursor
+
+        from psi6.ui.radial.radial_menu import RadialMenu
+
+        self._radial = RadialMenu(self, title="操作", variant=variant)
+        labels = (
+            ("copy", "复制", "copy"),
+            ("delete", "删除", "trash"),
+            ("rename", "重命名", "file"),
+            ("export", "导出", "download"),
+            ("share", "分享", "send"),
+            ("print", "打印", "file-plus"),
+            ("search", "查找", "search"),
+            ("settings", "设置", "settings"),
+        )
+        limit = {"ring": 8, "pie": 6, "compact": 6}[variant]
+
+        def make_callback(name: str):
+            def run() -> None:
+                self.statusBar().showMessage(f"轮盘 · 已选 {name}")
+
+            return run
+
+        for key, text, icon in labels[:limit]:
+            danger = key == "delete"
+            self._radial.add_action(
+                ActionSpec(
+                    key,
+                    text,
+                    icon=icon,
+                    danger=danger,
+                    callback=make_callback(text),
+                )
+            )
+        self._radial.triggered.connect(
+            lambda key: self.statusBar().showMessage(f"轮盘 · 已执行 {key}")
+        )
+        self._radial.popup_at(QCursor.pos())
+
+    def _float_bump(self, counter: dict[str, int], name: str) -> None:
+        """展开面板里点了某一项后的可见反馈。"""
+
+        counter["n"] += 1
+        self.statusBar().showMessage(f"浮动 · 已触发 {name}（第 {counter['n']} 次）")
 
     def _page_compose(self) -> QWidget:
         """文件索引那一套放进本窗口，用来看组合后是否仍然一致。"""

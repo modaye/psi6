@@ -1,5 +1,22 @@
 # 迁移
 
+## 从 0.7 迁到 0.8
+
+0.8 只新增名字，不改既有 API 的职责。
+
+| 0.7 | 0.8 |
+| --- | --- |
+| `FloatBall` 点一下会抢走前台焦点 | 不再抢。`show()` 里补了 `WindowDoesNotAcceptFocus`，签名、信号、右键菜单与 `resident` 语义都不变 |
+| 没有跨组件共享的动作模型 | `ActionSpec` / `ActionStore`。`MenuAction` 与 `Command` 保持原样，`store.menu_actions()` / `store.commands()` 产出它们 |
+| 窗口内的悬浮入口要自己写 | `FloatingButton(host, ...)`，宿主的子控件 |
+| 桌面上常驻一个工具图标要自己写窗口 | `DesktopFloatIcon(...)`，顶层窗口，点击不抢前台 |
+| 光标处没有环形菜单 | `RadialMenu(window, ...)`。绘制与命中共用同一份布局，容量自动算 |
+| 想要「按住—甩方向—松手」的快速命令 | `HeldRadial(menu)` 接到三个鼠标事件上，延迟打开、拖回即取消 |
+| 好几个入口要随时可达 | `FloatingToolbar(host, ...)`，贴边收起只剩把手 |
+| `ToastHost` 固定贴右下角 | 同一宿主上有可见浮动件时抬到它们上方。属像素级行为变化 |
+
+`psi6.api.STABLE` 名单不变。`FloatingButton`、`FloatingToolbar`、`DesktopFloatIcon`、`RadialMenu` 与 `HeldRadial` 只在 `psi6.ui`，不进根包 `psi6`。
+
 ## 从 0.6 迁到 0.7
 
 | 0.6 | 0.7 |

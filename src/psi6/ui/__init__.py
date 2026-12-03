@@ -1,6 +1,7 @@
 """可组合的业务级 UI 原语。"""
 
 from psi6.ui.action_bar import ActionBar
+from psi6.ui.actions import ActionSpec, ActionStore
 from psi6.ui.app_shell import AppShell, NavDestination
 from psi6.ui.banner import Banner
 from psi6.ui.busy import BusyOverlay
@@ -31,6 +32,10 @@ from psi6.ui.empty_state import EmptyState
 from psi6.ui.file_input import FileInput, FolderInput, PathState
 from psi6.ui.filters import DebugEventFilter, PressScaleFilter, install_press_scale
 from psi6.ui.float_ball import FloatBall
+from psi6.ui.floating.desktop_icon import DesktopFloatIcon
+from psi6.ui.floating.floating_button import FloatingButton
+from psi6.ui.floating.floating_toolbar import FloatingToolbar
+from psi6.ui.floating.held_radial import HeldRadial
 from psi6.ui.flow_layout import FlowLayout
 from psi6.ui.form import (
     FormError,
@@ -52,6 +57,7 @@ from psi6.ui.log_panel import LogPanel
 from psi6.ui.pagination import Pagination
 from psi6.ui.playlist import Playlist
 from psi6.ui.property_list import PropertyList
+from psi6.ui.radial.radial_menu import RadialMenu
 from psi6.ui.search_field import SearchField
 from psi6.ui.section import Section
 from psi6.ui.segmented import SegmentedControl
@@ -79,6 +85,8 @@ from psi6.ui.workspace import Breadcrumb, ToolBar, Workspace
 
 __all__ = [
     "ActionBar",
+    "ActionSpec",
+    "ActionStore",
     "AppShell",
     "Banner",
     "Breadcrumb",
@@ -98,6 +106,7 @@ __all__ = [
     "ContentDialog",
     "DataTable",
     "DebugEventFilter",
+    "DesktopFloatIcon",
     "DesktopWindow",
     "DiffView",
     "Drawer",
@@ -106,10 +115,13 @@ __all__ = [
     "EmptyState",
     "FileInput",
     "FloatBall",
+    "FloatingButton",
+    "FloatingToolbar",
     "FlowLayout",
     "FolderInput",
     "FormError",
     "FormView",
+    "HeldRadial",
     "Icon",
     "IconButton",
     "IconPreview",
@@ -129,6 +141,7 @@ __all__ = [
     "Playlist",
     "PressScaleFilter",
     "PropertyList",
+    "RadialMenu",
     "SearchField",
     "Section",
     "SegmentedControl",

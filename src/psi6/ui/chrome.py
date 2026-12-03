@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QEvent, Qt
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
     QFrame,
@@ -16,9 +16,24 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from psi6.theme.paint import mix_color
+from psi6.theme.runtime import token_color
 from psi6.ui.icon import Icon
 from psi6.ui.sparkline import Sparkline
 from psi6.ui.style import set_style
+
+
+def _shadow_color() -> QColor:
+    """投影色：比当前画布暗一档，而不是写死的深色。
+
+    写死 ``#1B1916`` 在浅色画布上是柔和的一层，在深色画布上却比背景还黑，
+    ``Card(elevated=True)`` 会变成一圈硬边。按画布推导就不会有这个落差。
+    """
+
+    canvas = token_color("bg") or "#faf9f7"
+    shadow = mix_color(canvas, "#000000", 0.55)
+    shadow.setAlpha(40)
+    return shadow
 
 
 class PageHeader(QWidget):
@@ -192,11 +207,23 @@ class Card(QWidget):
         effect = QGraphicsDropShadowEffect(self)
         effect.setBlurRadius(16)
         effect.setOffset(0, 2)
-        color = QColor("#1B1916")
-        color.setAlpha(40)
-        effect.setColor(color)
+        effect.setColor(_shadow_color())
         self._shadow = effect
         self.setGraphicsEffect(effect)
+
+    def changeEvent(self, event: QEvent) -> None:
+        """换主题时重算投影色。
+
+        写死的深色在浅色画布上是柔和的一层，在深色画布上却比背景更黑，
+        会变成一圈硬边。所以颜色按「比画布暗一点」推导，而不是固定值。
+        """
+
+        super().changeEvent(event)
+        if self._shadow is not None and event.type() in {
+            QEvent.Type.PaletteChange,
+            QEvent.Type.StyleChange,
+        }:
+            self._shadow.setColor(_shadow_color())
 
 
 class Panel(QWidget):

@@ -157,3 +157,42 @@ def test_hover_pauses_timeout_and_resumes_remaining(host: ToastHost, qtbot: obje
     # 恢复用的是暂停时记下的剩余，不是重新计满。计时器粒度允许 50ms。
     assert timer.remainingTime() <= paused + 50
     timer.stop()
+
+
+def test_toast_lifts_above_floating_widgets(qtbot: object) -> None:
+    """同一宿主上有浮动件时，通知底边要抬到它上方，两样都看得清。"""
+
+    from psi6.ui.floating.overlay import OverlayManager
+
+    window = QWidget()
+    qtbot.addWidget(window)  # type: ignore[attr-defined]
+    window.resize(600, 400)
+    window.show()
+    qtbot.waitExposed(window)  # type: ignore[attr-defined]
+    host = ToastHost(window)
+    host.push("有浮动件时", timeout_ms=0)
+    baseline = host.y()
+
+    floating = QWidget(window)
+    floating.setGeometry(520, 320, 48, 48)
+    floating.show()
+    OverlayManager.for_host(window).register(floating)
+    host._place()
+    assert host.y() < baseline, "通知没有让开浮动件"
+    host.clear()
+
+
+def test_toast_stays_put_without_floating_widgets(qtbot: object) -> None:
+    """没有浮动件时位置与原来一致，不让位逻辑空跑。"""
+
+    window = QWidget()
+    qtbot.addWidget(window)  # type: ignore[attr-defined]
+    window.resize(600, 400)
+    window.show()
+    qtbot.waitExposed(window)  # type: ignore[attr-defined]
+    host = ToastHost(window)
+    host.push("没有浮动件", timeout_ms=0)
+    before = host.y()
+    host._place()
+    assert host.y() == before
+    host.clear()

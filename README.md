@@ -2,7 +2,7 @@
 
 给编码 Agent 用的 PySide6 桌面框架：运行时、后台任务、Python 主题与窗口外壳。新窗口用 `Workspace` 放工具栏、面包屑和左右栏（栏可显隐，布局可持久化）；多份文档用 `TabView` 的标签页；结果用 `DataTable` 排序筛选；参数用 `pydantic_form`，校验错误留在字段下；侧栏换页用 `AppShell`。
 
-> **状态**：0.7.0。根包公开入口（`psi6.api.STABLE`）在 0.x 内职责不变；控件层（`psi6.ui`）可用但不逐个承诺稳定级别。默认色板已定为石墨铜，字段名稳定，可选皮肤仍用同一组字段。详见「稳定边界」。
+> **状态**：0.8.0。根包公开入口（`psi6.api.STABLE`）在 0.x 内职责不变；控件层（`psi6.ui`）可用但不逐个承诺稳定级别。默认色板已定为石墨铜，字段名稳定，可选皮肤仍用同一组字段。0.8.0 新增浮动交互（`FloatingButton` / `DesktopFloatIcon` / `RadialMenu`）与共享动作层（`ActionSpec` / `ActionStore`）。详见「稳定边界」。
 
 ## 要求与支持平台
 
@@ -340,7 +340,8 @@ picker.columns_changed.connect(table.set_visible_columns)
 - **表单 + 结果表 + 日志**：`pydantic_form` 接模型，`DataTable` 接结果，`LogConsole` / `LogPanel` 接日志，三者各自独立、靠回调串起来。
 - **几万行的结果表**：`DataTable` 只存一份行数据，筛选和排序只重排**原始行索引**（无操作时是 `range`，零拷贝），视图通过 `fetchMore` 首屏发布 512 行、之后每批 256 行按需取，不用自己写分页或虚拟滚动。`visible_rows()` / `selected_rows()` / `cell_text()` 仍按全部可见行工作，排序和筛选保留选中行、当前行与滚动位置。
 - **托盘驻留**：`app.run(window, tray=True)`；没有系统托盘时关闭最后一个窗口即退出进程。左键在窗口最小化时展开它。`add_action` 在「退出」前加自己的菜单项，`set_status` 把短状态写进提示。
-- **悬浮球**：`app.run(window, float_ball=True)`。圆标置顶，不放进页面布局；拖动换位置，单击显示或隐藏主窗口，右键退出。不依赖系统托盘。`set_status` 在圆标右下角加一个主色点。
+- **悬浮球**：`app.run(window, float_ball=True)`。圆标置顶，不放进页面布局；拖动换位置，单击显示或隐藏主窗口，右键退出。不依赖系统托盘。`set_status` 在圆标右下角加一个主色点。它不会抢前台，见下面的「浮动组件」。
+- **浮动组件**：`FloatingButton` 是**窗口内**的悬浮入口（宿主的子控件，随窗口移动）；`FloatingToolbar` 是贴边工具条（收起只剩把手）；`DesktopFloatIcon` 是**桌面级**常驻图标（顶层窗口，主窗口关掉后仍在，点击不抢前台）；`RadialMenu` 是光标处的环形菜单，配 `HeldRadial` 可做「按住—甩方向—松手」。它们都用 `ActionStore` 共享动作。要 pinpix 那种贴在桌面上的圆标，用 `DesktopFloatIcon`。
 - **单实例**：`single_instance=True` 加锁，重复启动只激活已有窗口。
 - **记住几何与路径**：`restore_geometry=True` 读写窗口几何；`remember_path` / `recalled_path` 记界面路径到 `QSettings`。
 - **键盘焦点环**：默认关闭。需要时用 `App(..., focus_ring=True)` 或 `app.set_focus_ring(True)`（见上一节）。

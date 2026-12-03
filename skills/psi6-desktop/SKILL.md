@@ -163,6 +163,26 @@ python -m psi6 check . --exclude src/vendor
 | 命令面板 / 分步 | `CommandPalette` / `Stepper` |
 | 自定义控件 | 参数 → 子类钩子 → 自绘读 token。不要私有 QSS，不要在 psi6 里加业务模板 |
 
+## 浮动组件
+
+三个悬浮件，选错会让窗口模型和生命周期打架：
+
+| 需求 | 用 |
+| --- | --- |
+| 主窗口关掉后还能把它叫回来 | `FloatBall`（`app.run(float_ball=True)` 已接好） |
+| 桌面常驻的业务入口（截图、贴图、录屏、助手） | `DesktopFloatIcon`（顶层窗口，点击不抢前台） |
+| 窗口内随时可达、随窗口移动的入口 | `FloatingButton`（宿主的子控件） |
+| 光标附近的快速命令 | `RadialMenu`（`Qt.Popup` 环形菜单，方向键可达） |
+| 按住某处、甩向方向即执行 | `HeldRadial(menu)` 接到触发控件的三个鼠标事件上 |
+| 好几个入口要随时可达 | `FloatingToolbar(host)`（贴边，收起只剩把手） |
+| 行 / 节点上的对象操作 | `build_menu` / `attach_context_menu` |
+
+- 要「最小化后还在」就用 `DesktopFloatIcon`，**不要**给 `FloatingButton` 加置顶标志。
+- 两个悬浮件都是绝对定位的，不要塞进 `QVBoxLayout` / `QHBoxLayout`。要放进页面就给一个固定尺寸的空容器当宿主。
+- 动作只维护一份：`ActionStore` 同时接悬浮件、`menu_actions()`（右键菜单）和 `commands()`（命令面板）。
+- 「点击不抢前台」只靠 `WindowDoesNotAcceptFocus`。不要手写 `nativeEvent`，也不要用 `ctypes` 设 `WS_EX_NOACTIVATE`，实测手设反而无效。
+- `FloatingButton` 的 `expandable=True` 时点一下只开合面板、不发 `clicked()`。一个信号不要装两种含义。
+
 ## 禁止
 
 - UI 线程做文件扫描、IO、HTTP
@@ -172,6 +192,8 @@ python -m psi6 check . --exclude src/vendor
 - 把 loguru 诊断日志和操作日志混在一个控件
 - 为了改一行业务逻辑去改 `psi6.ui._path_picker` 等私有模块
 - 用 emoji 当图标，或引入另一套图标字体
+- 用 `ctypes` 手设 `WS_EX_NOACTIVATE` 代替 `WindowDoesNotAcceptFocus`（实测反而无效）
+- 把绝对定位的悬浮件塞进布局器，或给 `FloatingButton` 加置顶标志冒充桌面图标
 - 为换皮肤复制整份 QSS；只覆盖 token
 - 在 psi6 里加 Excel/PDF/合并导出等业务模板，或为某个打包器/构建器堆叠首页主键
 

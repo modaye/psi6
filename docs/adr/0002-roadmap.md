@@ -39,7 +39,21 @@ psi6 是面向 AI Agent 的 Python 桌面应用 SDK：统一的应用运行时�
 
 不推倒 0.6.0 的运行时和控件。这一版只把已有控件做成同一套可验收的桌面视觉语言：审定并冻结旗舰色板、补齐 token 语义、焦点环按 D5 默认关闭、状态矩阵、设计工作台和真实窗口截图。不在这一版按组件清单新增控件。需求与阶段门禁见 [0.7.0 Visual Foundation](../plans/0.7.0-visual-foundation.md)。
 
-0.8.0 才补组件完整度，0.9.0 才做 Agent 的视觉检查与设计指导。两者都不是 0.7.0 的施工范围。
+0.8.0 做浮动交互，0.9.0 才做 Agent 的视觉检查与设计指导。两者都不是 0.7.0 的施工范围。
+
+### 0.8.0：Floating Interaction
+
+不补「控件清单齐不齐」，先补一类不属于页面布局的组件：光标处的命令轮盘（`RadialMenu`）、窗口内的常驻悬浮入口（`FloatingButton`）、桌面常驻悬浮图标（`DesktopFloatIcon`），以及它们共用的动作层（`ActionSpec` / `ActionStore`）和位置/边界基础（`OverlayManager` + 纯函数 `position`）。
+
+定位是「同一套浮动组件既能被 Agent 正确挑中，也能在真实鼠标与真实多显示器上不出错」。桌面级悬浮用**纯 Qt 实现**：一条 `Qt.WindowType.WindowDoesNotAcceptFocus` 就做到「点击不抢焦点」，不需要手写 Win32；`FloatBall` 保持独立语义（应用存在感），本版只补它漏掉的那条标志。
+
+轮盘的绘制与命中测试共用同一份 `RadialLayout`，容量由半径与周长算出并被形态上限压住，屏幕边缘打开时只平移不缩放。按住式（`HeldRadial`）让它变成「按住—甩方向—松手」的效率工具，贴边工具条（`FloatingToolbar`）覆盖「多个入口常驻」。
+
+`RadialMenu` 与 `FloatingButton` / `DesktopFloatIcon` 之间不互相依赖；`ActionStore` 同时喂给轮盘、悬浮组件、右键菜单和命令面板，禁用改一处生效多处。三个浮动件的分工写进 catalog 并由测试断言。
+
+原 0.8.0 清单（`TreeTable`、`PropertyInspector`、可编辑网格、冻结列、范围复制）顺延到 0.8.x 切片，顺序按真实应用需求排。其中「菜单与快捷键的统一命令模型」由本版的 `ActionSpec` / `ActionStore` 承接并结清。
+
+按住—移动—释放（`HeldRadial`）与贴边工具条（`FloatingToolbar`）已在 0.8.0 落地。自由停靠、分组折叠、溢出菜单、多组工具管理器、全局热键与跨应用窗口跟随仍不进 0.8.0，每一条都要单独写需求。需求与阶段门禁见 [0.8.0 Floating Interaction](../plans/0.8.0-floating-interaction.md)。
 
 ### 1.0：稳定平台
 

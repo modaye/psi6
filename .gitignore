@@ -8,7 +8,9 @@ wheels/
 .coverage
 htmlcov/
 .pytest_cache/
+.pytest*/
 .ruff_cache/
+cov_run.log
 
 # Virtual environments
 .venv
@@ -20,3 +22,4 @@ artifacts/
 .agents/
 .claude/
 skills-lock.json
+.workbuddy-ai/

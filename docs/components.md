@@ -28,6 +28,110 @@
 
 窗口藏起后的入口不放进这张表：系统托盘用 `app.run(window, tray=True)`，没有托盘时用 `app.run(window, float_ball=True)`。悬浮球是置顶圆标，单击显示或隐藏主窗口，拖动换位置，不放进页面布局。
 
+## 浮动组件
+
+三个悬浮件分工不同，选错会让窗口模型和生命周期打架：
+
+| 控件 | 形态 | 主窗口关掉后 | 位置参照 |
+| --- | --- | --- | --- |
+| `FloatBall` | 顶层窗口 | 仍在 | 屏幕 |
+| `DesktopFloatIcon` | 顶层窗口 | 仍在 | 屏幕 |
+| `FloatingButton` | 宿主子控件 | 消失 | 宿主客户区 |
+| `RadialMenu` | 弹出窗口 | — | 光标所在屏 |
+
+- `FloatBall` 只回答「主窗口在哪，怎么叫回来」。`DesktopFloatIcon` 承载业务入口（截图、贴图、录屏、助手）。两者可以并存。
+- `FloatingButton` 是窗口内部件，随宿主移动与销毁。需要「最小化后还在」时不要给它加置顶标志，改用 `DesktopFloatIcon`。
+
+动作只维护一份：`ActionStore` 同时喂给悬浮件、右键菜单（`menu_actions()`）和命令面板（`commands()`）。禁用改一处，三处同步变灰且都不可触发。`ActionSpec.shortcut` 仍只作显示，真实按键归 `ShortcutBook`。
+
+```python
+from psi6.ui import ActionSpec, ActionStore, DesktopFloatIcon
+
+store = ActionStore(window)
+store.add(ActionSpec("shot", "截图", icon="monitor", callback=capture))
+store.add(ActionSpec("pin", "贴图", icon="copy", callback=pin))
+
+icon = DesktopFloatIcon(name="capture", icon="camera", tooltip="截图")
+icon.set_actions(store)
+icon.set_state({"edge": "right", "offset": 0.75})
+icon.show()
+```
+
+`DesktopFloatIcon` 的「点击不抢前台」只靠 `Qt.WindowType.WindowDoesNotAcceptFocus` 一条标志。**不要**手写 `nativeEvent` 拦 `WM_MOUSEACTIVATE`，也**不要**用 `ctypes` 设 `WS_EX_NOACTIVATE` —— 实测手设那个位反而无效，Qt 这条标志内部两条都做了。
+
+两个悬浮件都是**绝对定位**的（按锚点算位置），不要塞进 `QVBoxLayout` / `QHBoxLayout`：布局会把它们挪到布局器算的位置，和锚点互相覆盖。要放进页面时，给它们一个固定尺寸的空容器当宿主。
+
+位置不存绝对像素，只存 `{"edge": "right", "offset": 0.75}`。窗口变窄、换屏、DPI 变化后按新边界重算，所以不会跑到看不见的地方。`save_state` / `restore_state` 走 `ConfigStore`（窗口内是 `floats.json`，桌面级是 `desktop_floats.json`），只在拖动结束与开合时写盘。
+
+`click_through=True` 让桌面图标点击穿透到下面的程序，但悬停、Tooltip 与高亮**一并失效**（窗口对它自己来说不存在）。它与 `draggable` 互斥，同时为真抛 `ValueError`。这是边缘选项，主路径永远是「可点、可拖、不抢焦点」。
+
+## RadialMenu
+
+光标处的环形命令选择器。三种形态：`ring`（圆角方块环绕）、`pie`（整条扇区）、`compact`（更小的环，只有图标）。
+
+```python
+from psi6.ui import ActionSpec, RadialMenu
+
+menu = RadialMenu(window, title="操作", variant="ring")
+menu.add_action(ActionSpec("copy", "复制", icon="copy", callback=copy_item))
+menu.add_action(ActionSpec("del", "删除", icon="trash", danger=True, callback=delete_item))
+menu.add_menu("更多", actions=[
+    ActionSpec("export", "导出", icon="download", callback=export_item),
+])
+menu.popup_at(cursor_pos)   # 也可 popup_at_cursor()
+```
+
+容量由半径和周长算出，再被形态上限压住：`ring` 12、`pie` 8、`compact` 6。超出时 `add_action` 抛错并提示改用 `add_menu`。用 `menu.capacity()` 读当前值，不要写死。
+
+- 绘制与命中测试共用同一份 `RadialLayout`，所以不会出现「看着在左边、点下去却是右边」。
+- 中心是死区，不选中任何项——鼠标微动不会误触发。
+- 屏幕边缘打开时整体平移，**不缩半径、不旋转**：同一个 8 项菜单在中心和角落必须一样大。
+- 键盘：方向键选角度最近的项、`1`–`9` 直接执行、Tab 循环、Enter 执行、Esc 关闭。
+- 子菜单在同一窗口内下钻，只支持一层；中心显示返回箭头，点它或按 Esc 返回上一层（不是整个关掉）。
+- 回调抛异常时轮盘仍然关闭。关闭后焦点还回打开前的控件。
+
+窗口标志固定为 `Qt.Popup | FramelessWindowHint`。**不要**加 `Qt.Tool`（部分平台会随应用失活而隐藏），也**不要**加 `WA_ShowWithoutActivating`（轮盘要接方向键）。
+
+按住式用法（效率最高，不必移动光标去点）：把 `HeldRadial` 接到触发控件的三个鼠标事件上。它会在按住 `HOLD_MS` 后打开轮盘，甩向方向松手即执行；拖回中心松手取消。
+
+```python
+from psi6.ui import HeldRadial, RadialMenu
+
+menu = RadialMenu(window, title="操作")
+menu.add_action(ActionSpec("copy", "复制", icon="copy", callback=copy_item))
+held = HeldRadial(menu, hold_ms=180)      # 默认右键
+
+def mousePressEvent(self, event):
+    held.press(event.globalPosition().toPoint(), event.button())
+
+def mouseMoveEvent(self, event):
+    if held.move(event.globalPosition().toPoint()):
+        return                            # 轮盘已消费这次移动
+    # 自己的拖动逻辑
+
+def mouseReleaseEvent(self, event):
+    held.release(event.globalPosition().toPoint())
+```
+
+按住期间位移超过拖动阈值就**不会**打开轮盘——它不和拖动抢。
+
+## FloatingToolbar
+
+贴边工具条：收起时只剩一个把手，展开时沿边排开一组入口。
+
+```python
+from psi6.ui import FloatingToolbar
+
+bar = FloatingToolbar(window, name="tools", text="工具", edge="right")
+bar.set_actions(store)
+bar.show()
+bar.expand()
+```
+
+展开方向由吸附边决定：贴顶往下、贴底往上、贴右往左、贴左往右——永远朝屏幕内侧。宿主放不下整条时自动收起，不会让各项叠在一起。与 `FloatingButton` 共用 `floats.json`，按 `name` 分键。
+
+不做自由停靠、分组折叠与溢出菜单。需要那些就自己组合，不要往这个类里加开关。
+
 `TabView` 与 `Workspace` 的状态只记 **key / 栏名、顺序、显隐和宽度**，不记控件本身，所以文件里少写或多写几个 key 都不会丢掉已打开的文档；关闭标签只是把控件交还调用方（`setParent(None)`，不销毁）。布局写进应用数据目录的 `tabs.json` / `layout.json`，与窗口几何的 `window.json` 分开。两者都只做分栏与标签，不引入 `QDockWidget` 浮动窗口。
 
 右键菜单：`DataTable` / `TreeView` / `TabView` 都提供 `context_menu(builder)`，用 `MenuAction` 描述项（图标、快捷键提示、危险项、勾选 / 单选、分隔线），`builder` 收到 `MenuTarget`（`kind` / `key` / `data` / `hit`）。右键落在未选中的行上会先选中它，菜单里的「选中项」才和行为一致。行数据是命中时的**快照**，别存下来当状态。要自己控制弹出时机（托盘、标题栏）时用 `build_menu(actions, host=...)`。菜单上的 `shortcut` 只显示文字。真正按键用 `ShortcutBook`，同一个窗口、同一个序列只登记一次；命令面板调用 `install(window)`（可传入同一本 `ShortcutBook`）。撤销用 `EditHistory`，`install` 接 Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z。

@@ -1,5 +1,31 @@
 # 变更
 
+## 0.8.0
+
+- **`Card(elevated=True)` 的投影跟随主题。** 之前用写死的 `#1B1916`：在浅色画布上是柔和的一层，在深色画布上却比背景（`#1a1816`）更黑，浮起的卡片变成一圈硬边。现在投影色由当前画布推导（比画布暗一档），并在 `PaletteChange` / `StyleChange` 时重算。投影不再是唯一一处绕过 token 的颜色。
+
+- **`PressScaleFilter` 修掉半构造期的崩溃。** `QObject.__init__` 期间 Qt 就可能回调 `eventFilter`，那时 `_host` 还没赋值，会抛 `AttributeError`。加类级默认值兜底。`OverlayManager` 之前踩过同一个坑。
+
+- **`FloatBall` 点击不再抢前台。** `show()` 里补 `Qt.WindowType.WindowDoesNotAcceptFocus`，一行。之前点圆标会把用户正在打字的程序推到后台；`WS_EX_NOACTIVATE` 由 Qt 自己设上并处理 `WM_MOUSEACTIVATE`，不需要手写 `nativeEvent` 或 `ctypes`。签名、信号、菜单项与 `resident` 语义都不变。
+
+- **新增动作层 `ActionSpec` / `ActionStore`。** 一个动作的文字、图标、提示、快捷键、启用、勾选、危险与回调只维护一份。`ActionStore` 发 `changed` / `triggered` / `reset`，`menu_actions()` 直接接 `build_menu`，`commands()` 直接接 `CommandPalette.set_commands`。禁用改一处，所有接它的入口同步变灰且不可触发。`shortcut` 仍然只作显示，真实按键归 `ShortcutBook`。
+
+- **新增 `FloatingButton`：窗口内悬浮入口。** 宿主的**子控件**，不设窗口标志，随宿主移动、缩放、销毁。拖动阈值取 `QApplication.startDragDistance()`，未超过阈值就是点击——不存在「想点却被拖走」。松手吸附最近边，位置按「贴哪条边 + 沿边比例」记进 `floats.json`（按 `name` 分键），不存绝对像素因此窗口变窄、换屏都不会跑丢。Badge 与 Loading 都不改控件尺寸。`expandable=True` 时点一下只开合面板、不发 `clicked()`，点了某一项才发 `activated(key)`。
+
+- **新增 `DesktopFloatIcon`：桌面常驻悬浮图标。** **顶层窗口**，`Frameless | Tool | StaysOnTop | WindowDoesNotAcceptFocus`，纯 Qt 实现，不用 `ctypes`。点击不抢前台、可拖动、贴边、主窗口关掉后仍在。位置按**屏幕工作区**记进 `desktop_floats.json`。`click_through=True` 走 `WindowTransparentForInput`：点击穿透到下面的程序，但悬停、Tooltip 与高亮一并失效（Qt 标志的固有限制，与 `draggable` 互斥）。它自己不会让进程活下来，要常驻仍需 `App.run(..., float_ball=True)` 或自行关掉 `quitOnLastWindowClosed`。
+
+- **新增 `OverlayManager` 与位置/拖动共用件。** 每个宿主窗口一个，给出唯一边界（已扣吸附间距与状态栏）和层级顺序，`restack()` 只抬浮动件、不压 `BusyOverlay` 与 `ToastHost`。`floating.position` 是纯函数（`place` 与 `anchor_for` 互为逆运算），`floating.drag` 的 `DragTracker` 让 `FloatBall`、`FloatingButton`、`DesktopFloatIcon` 共用同一套点击/拖动判定。
+
+- **新增 `RadialMenu`：光标处的环形命令选择器。** `Qt.Popup` 窗口，点外部自动关、不进任务栏。三种形态：`ring`（圆角方块环绕）、`pie`（整条扇区）、`compact`（更小的环、只有图标）。容量由半径与周长算出并被形态上限压住（`ring` 12、`pie` 8、`compact` 6），超出时 `add_action` 抛错并提示改用 `add_menu`。绘制与命中测试共用同一份 `RadialLayout`——角度不会同时出现在画笔和事件代码里。中心死区不选中任何项。屏幕边缘打开时**整体平移**，不缩半径、不旋转。键盘：方向键选角度最近的项、`1`–`9` 直接执行、Tab 循环、Enter 执行、Esc 关闭。子菜单在同一窗口内下钻，只支持一层，中心显示返回箭头。**回调抛异常时轮盘仍然关闭**——一个点不掉的浮层盖住错误比错误本身更糟。关闭后焦点还回打开前的控件。
+
+- **新增 `HeldRadial`：按住—移动—释放。** 按住某处等 `HOLD_MS`（180ms）后轮盘出现，甩向一个方向松手直接执行，不必把光标移到菜单上再点。按住期间位移超过拖动阈值就取消打开——不能和普通拖动抢。拖回中心或拖到环外松手只关闭不执行，给按住式一个「反悔」动作。按下发生在轮盘显示之前，所以事件归触发控件，由 `HeldRadial` 把光标位置喂给轮盘（`update_pointer` / `release_at`）。
+
+- **新增 `FloatingToolbar`：贴边工具条。** 收起时只剩一个把手，展开时沿吸附边排开一组入口。展开方向由边决定：贴顶往下、贴底往上、贴右往左、贴左往右——永远朝屏幕内侧。宿主放不下整条时自动收起，避免各项叠在一起。与 `FloatingButton` 共用 `floats.json`，按 `name` 分键。不做自由停靠、分组折叠与溢出菜单。
+
+- **`python -m psi6 kit` 新增「浮动」页。** 六种按钮状态（surface / solid / 角标 / 99+ / 加载 / 禁用）、展开面板、三个桌面图标的显示与收回、三种轮盘形态、按住式入口与工具条开关。
+
+- **`catalog` 增补七条说明。** `ActionSpec`、`ActionStore`、`DesktopFloatIcon`、`FloatingButton`、`FloatingToolbar`、`HeldRadial`、`RadialMenu` 各自写明何时用与不要用于，并互相点名，测试断言这些交叉引用。
+
 ## 0.7.0
 
 - **文档标签改成工作区。** `TabView` 的选中项与内容区同一表面，未选中留在画布上。关闭按钮按悬停显隐，修改点与关闭不同时占位。放不下时横向滚动，并提供可搜索的文档列表。`UnderlineTabs` 仍是页内切换。原有 `add_tab` / `close_tab` / `state` 调用方式不变。

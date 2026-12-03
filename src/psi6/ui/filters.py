@@ -13,6 +13,10 @@ from psi6.ui import motion
 class PressScaleFilter(QObject):
     """按下时把宿主缩到 ``pressed``，松开还原。宿主实现 ``set_press_scale``。"""
 
+    # 类级默认值：``QObject.__init__`` 期间 Qt 就可能回调 ``eventFilter``，
+    # 那时实例属性还没赋值。
+    _host: QWidget | None = None
+
     def __init__(self, host: QWidget, *, pressed: float = 0.94) -> None:
         super().__init__(host)
         self._host = host
@@ -41,7 +45,8 @@ class PressScaleFilter(QObject):
         motion.animate(self, "scale", self._scale, target)
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:  # type: ignore[override]
-        if watched is not self._host:
+        host = self._host
+        if host is None or watched is not host:
             return False
         kind = event.type()
         if kind in {QEvent.Type.MouseButtonPress, QEvent.Type.MouseButtonDblClick}:
