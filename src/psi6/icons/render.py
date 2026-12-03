@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from PySide6.QtCore import QByteArray, QRectF, Qt
+from PySide6.QtCore import QByteArray, QRectF, QSize, Qt
 from PySide6.QtGui import QIcon, QImage, QPainter, QPixmap
 from PySide6.QtSvg import QSvgRenderer
 
@@ -48,7 +48,7 @@ def pixmap_for(name: str, *, color: str, size: int = 16, ratio: float = 1.0) -> 
     """按颜色渲染图标。``color`` 必须是 token 里的色值。
 
     ``size`` 是逻辑像素。``ratio`` 大于 1 时位图更大，并设置 ``devicePixelRatio``，
-    布局仍按逻辑尺寸占位。
+    布局仍按逻辑尺寸占位。非方形 viewBox 等比缩进方形画布，剩余区域透明。
     """
 
     scale = max(1.0, float(ratio))
@@ -63,7 +63,16 @@ def pixmap_for(name: str, *, color: str, size: int = 16, ratio: float = 1.0) -> 
     image.fill(Qt.GlobalColor.transparent)
     painter = QPainter(image)
     painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
-    renderer.render(painter, QRectF(0, 0, pixels, pixels))
+    box = renderer.defaultSize()
+    if box.isEmpty():
+        box = renderer.viewBoxF().size().toSize()
+    if box.isEmpty():
+        box = QSize(pixels, pixels)
+    fit = min(pixels / max(1, box.width()), pixels / max(1, box.height()))
+    width = max(1, round(box.width() * fit))
+    height = max(1, round(box.height() * fit))
+    painter.translate((pixels - width) / 2, (pixels - height) / 2)
+    renderer.render(painter, QRectF(0, 0, width, height))
     painter.end()
     pix = QPixmap.fromImage(image)
     pix.setDevicePixelRatio(scale)
