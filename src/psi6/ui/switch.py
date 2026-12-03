@@ -91,5 +91,5 @@ class Switch(QAbstractButton):
             x = groove.x() + pad + amount * (groove.width() - thumb - pad * 2)
             y = groove.y() + (groove.height() - thumb) / 2
             painter.setPen(Qt.PenStyle.NoPen)
-            painter.setBrush(as_color(token_color("on_primary" if enabled else "sunken")))
+            painter.setBrush(as_color(token_color("on_control" if enabled else "sunken")))
             painter.drawEllipse(QRectF(x, y, thumb, thumb))
