@@ -2,6 +2,8 @@
 
 ## 0.8.0
 
+- **主题可以自带字体文件。** `Theme` 新增 `font_files`：路径相对主题模块解析，缺失即报错；`apply_theme` 在 `setFont` 之前登记进 `QFontDatabase`，同一套文件只登记一次。品牌字体不再依赖系统预装，`font_family` 直接写族名即可。
+
 - **`Card(elevated=True)` 的投影跟随主题。** 之前用写死的 `#1B1916`：在浅色画布上是柔和的一层，在深色画布上却比背景（`#1a1816`）更黑，浮起的卡片变成一圈硬边。现在投影色由当前画布推导（比画布暗一档），并在 `PaletteChange` / `StyleChange` 时重算。投影不再是唯一一处绕过 token 的颜色。
 
 - **`PressScaleFilter` 修掉半构造期的崩溃。** `QObject.__init__` 期间 Qt 就可能回调 `eventFilter`，那时 `_host` 还没赋值，会抛 `AttributeError`。加类级默认值兜底。`OverlayManager` 之前踩过同一个坑。
