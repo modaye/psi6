@@ -18,7 +18,18 @@ _STATE_FIELDS = {
     "color_danger_pressed",
 }
 # 留空表示「跟着另一条 token 走」，不是非法颜色。控件描边默认等于 color_border。
-_OPTIONAL_COLOR_FIELDS = _STATE_FIELDS | {"color_control_border"}
+# 前景色 color_on_* 留空时回退 color_on_primary，现有主题不用补字段。
+_ON_COLOR_FIELDS = {
+    "color_on_primary_hover",
+    "color_on_primary_pressed",
+    "color_on_danger",
+    "color_on_danger_hover",
+    "color_on_danger_pressed",
+    "color_on_success",
+    "color_on_warning",
+    "color_on_info",
+}
+_OPTIONAL_COLOR_FIELDS = _STATE_FIELDS | _ON_COLOR_FIELDS | {"color_control_border"}
 _HOVER_SHADE = "#ffffff"
 _PRESS_SHADE = "#10151c"
 
@@ -86,6 +97,8 @@ class Tokens:
     文字只有标题、正文、辅助三档。表面是窗口、面板、输入、浮层四层。
     组件级覆盖可用嵌套：``button.radius``、``title_bar.height``、``switch.width``。
     状态色留空时按基础色推导：按下比悬停对比更强，选中是主色的浅底。写值即覆盖。
+    前景色 ``color_on_*`` 留空时回退 ``color_on_primary``。按钮悬停/按下、危险、
+    成功、警告、信息填充可以各自换字色，不必被同一个值绑住。
     ``color_control_border`` 是输入框、普通按钮、勾选框等交互控件的描边。留空时等于
     ``color_border``，因此浅色、深色和只改了 ``color_border`` 的自定义主题不用再写一份。
     分隔线、卡片、对话框仍用 ``color_border``。需要把控件边和结构边分开时再写值。
@@ -107,14 +120,22 @@ class Tokens:
     color_disabled: str = "#a8a199"
     color_primary: str = "#955836"
     color_on_primary: str = "#ffffff"
+    color_on_primary_hover: str = ""
+    color_on_primary_pressed: str = ""
     color_primary_hover: str = ""
     color_primary_pressed: str = ""
     color_danger: str = "#b23b2e"
+    color_on_danger: str = ""
+    color_on_danger_hover: str = ""
+    color_on_danger_pressed: str = ""
     color_danger_hover: str = ""
     color_danger_pressed: str = ""
     color_success: str = "#3f7d53"
+    color_on_success: str = ""
     color_warning: str = "#8d6214"
+    color_on_warning: str = ""
     color_info: str = "#37666e"
+    color_on_info: str = ""
     color_focus: str = "#7c482c"
     color_overlay: str = "rgba(27, 25, 22, 150)"
     color_sidebar: str = "#f4f2ef"
@@ -252,6 +273,18 @@ class Tokens:
             updates["color_danger_pressed"] = mix_hex(self.color_danger, _PRESS_SHADE, 0.28)
         if not self.color_control_border:
             updates["color_control_border"] = self.color_border
+        # 前景色按「角色 → 状态」回退：先落到角色色，再落回 color_on_primary。
+        on_danger = self.color_on_danger or self.color_on_primary
+        updates["color_on_danger"] = on_danger
+        updates["color_on_danger_hover"] = self.color_on_danger_hover or on_danger
+        updates["color_on_danger_pressed"] = self.color_on_danger_pressed or on_danger
+        updates["color_on_primary_hover"] = self.color_on_primary_hover or self.color_on_primary
+        updates["color_on_primary_pressed"] = (
+            self.color_on_primary_pressed or self.color_on_primary
+        )
+        updates["color_on_success"] = self.color_on_success or self.color_on_primary
+        updates["color_on_warning"] = self.color_on_warning or self.color_on_primary
+        updates["color_on_info"] = self.color_on_info or self.color_on_primary
         return replace(self, **updates) if updates else self
 
 

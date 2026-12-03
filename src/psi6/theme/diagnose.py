@@ -6,6 +6,8 @@ from psi6.theme.colors import contrast_ratio
 from psi6.theme.tokens import Tokens
 
 # (标签, 前景字段, 背景字段, WCAG 阈值)。文字按正文级 4.5，焦点框按非文字 3.0。
+# 悬停/按下的字色对暂不检查：默认主题的危险悬停底跟黑、白两种字色都不到 4.5，
+# 属于调色板问题，等底色本身调整后再加。
 _PAIRS: tuple[tuple[str, str, str, float], ...] = (
     ("正文与背景", "color_text", "color_bg", 4.5),
     ("正文与卡片", "color_text", "color_surface", 4.5),
@@ -13,10 +15,10 @@ _PAIRS: tuple[tuple[str, str, str, float], ...] = (
     ("辅助文字与背景", "color_muted", "color_bg", 4.5),
     ("辅助文字与卡片", "color_muted", "color_surface", 4.5),
     ("主按钮文字", "color_on_primary", "color_primary", 4.5),
-    ("危险按钮文字", "color_on_primary", "color_danger", 4.5),
-    ("成功色文字", "color_on_primary", "color_success", 4.5),
-    ("警告色文字", "color_on_primary", "color_warning", 4.5),
-    ("信息色文字", "color_on_primary", "color_info", 4.5),
+    ("危险按钮文字", "color_on_danger", "color_danger", 4.5),
+    ("成功色文字", "color_on_success", "color_success", 4.5),
+    ("警告色文字", "color_on_warning", "color_warning", 4.5),
+    ("信息色文字", "color_on_info", "color_info", 4.5),
     ("侧栏文字", "color_sidebar_text", "color_sidebar", 4.5),
     ("用户气泡文字", "color_user_on_bubble", "color_user_bubble", 4.5),
     ("焦点框与背景", "color_focus", "color_bg", 3.0),
