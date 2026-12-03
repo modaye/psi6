@@ -9,6 +9,7 @@
 - **主题可以自带字体文件。** `Theme` 新增 `font_files`：路径相对主题模块解析，缺失即报错；`apply_theme` 在 `setFont` 之前登记进 `QFontDatabase`，同一套文件只登记一次。品牌字体不再依赖系统预装，`font_family` 直接写族名即可。
 - **品牌标记不再只能是注册图标。** `AppShell.set_brand` / `Sidebar.set_brand` 的 `icon` 参数接受 `QPixmap`、`QIcon` 或 SVG / 位图文件路径：图形按原样显示、等比缩进 24px 槽位，不跟 token 换色；继续传注册名时行为不变。
 - **图标 SVG 不再假设 `width="24"`。** 根标签宽高按逻辑尺寸重写（缺失就补上，`viewBox` 与固定色原样保留），`Icon` 出图按 viewBox 等比缩放、非方形留透明边，不再被拉变形。`currentColor` 仍跟 token，`stroke-width` 不受影响。
+- **主题可以注册自己的按钮种类。** 以前加一种主题化按钮必须改 `theme/apply.py` 里的 `KNOWN_KINDS` 和 `if kind == ...` 链。现在 `register_button_kind(name, factory)` 登记工厂，`factory(tokens, focus_ring)` 返回该种类的 standalone QSS；注册后 `apply_psi6_button_style`、换肤重刷与 `PaletteChange` 过滤器都按内置种类处理，`:focus` 仍按键盘焦点门控。同名重复注册替换旧工厂并清空样式缓存，内置种类名受保护，`unregister_button_kind` 可以撤销。
 
 - **`Card(elevated=True)` 的投影跟随主题。** 之前用写死的 `#1B1916`：在浅色画布上是柔和的一层，在深色画布上却比背景（`#1a1816`）更黑，浮起的卡片变成一圈硬边。现在投影色由当前画布推导（比画布暗一档），并在 `PaletteChange` / `StyleChange` 时重算。投影不再是唯一一处绕过 token 的颜色。
 
