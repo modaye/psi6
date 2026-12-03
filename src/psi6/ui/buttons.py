@@ -6,7 +6,7 @@ from PySide6.QtCore import Property, QEvent, QObject, QRectF, Qt
 from PySide6.QtGui import QKeyEvent, QPaintEvent, QPen
 from PySide6.QtWidgets import QPushButton, QWidget
 
-from psi6.theme.apply import apply_psi6_button_style
+from psi6.theme.apply import LOAD_MARK_GAP, LOAD_MARK_SIZE, apply_psi6_button_style
 from psi6.theme.paint import as_color, create_painter
 from psi6.theme.runtime import token_color, token_ms
 from psi6.ui import motion
@@ -68,7 +68,7 @@ class _LoadMark(QWidget):
         self._button = button
         self._angle = 0.0
         self._on = False
-        self.setFixedSize(14, 14)
+        self.setFixedSize(LOAD_MARK_SIZE, LOAD_MARK_SIZE)
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
         self.hide()
         button.installEventFilter(self)
@@ -154,8 +154,15 @@ class _LoadMark(QWidget):
             painter.drawArc(rect, int(-self._angle * 16), 110 * 16)
 
     def _place(self) -> None:
+        # 圆弧和文字作为一个整体居中：加载态 QSS 把左侧内边距加到
+        # 「右侧 + 圆弧槽位」，文字中心因此右移半个槽位；圆弧放在
+        # 文字左侧一个槽位处，两者就绕着按钮中线对称。
         button = self._button
-        self.move(10, max(0, (button.height() - self.height()) // 2))
+        text = button.text().replace("&", "")
+        text_width = min(button.fontMetrics().horizontalAdvance(text), button.width())
+        slot = self.width() + LOAD_MARK_GAP
+        x = max(0, (button.width() - text_width - slot) // 2)
+        self.move(x, max(0, (button.height() - self.height()) // 2))
 
     def _polish(self) -> None:
         style = self._button.style()
@@ -177,7 +184,8 @@ def set_loading(button: QPushButton, loading: bool) -> None:
     """让按钮进入或离开加载态。
 
     左侧出现圆弧，文字保留，变体颜色不变，点击不再触发。
-    外框尺寸不因加载改变：多出来的左侧留白来自预留的内边距。
+    外框尺寸不因加载改变：多出来的左侧留白来自预留的内边距，圆弧与文字
+    作为一个整体在按钮里居中。
     """
 
     mark = getattr(button, _MARK, None)
