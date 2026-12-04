@@ -19,6 +19,7 @@ from PySide6.QtCore import (
     QPersistentModelIndex,
     QPoint,
     Qt,
+    QTimer,
     Signal,
 )
 from PySide6.QtWidgets import (
@@ -679,6 +680,15 @@ class DataTable(QWidget):
 
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
+        if self._user_sized or self._filling or not self._columns:
+            return
+        self._fill_columns()
+        # 首次显示时 viewport 还没跟上窗口宽度，等一轮事件循环再分一次。
+        QTimer.singleShot(0, self, self._fill_columns)
+
+    def _fill_columns(self) -> None:
+        """按当前视口把多余宽度分给 stretch 列；列未就绪时静默跳过。"""
+
         if self._user_sized or self._filling or not self._columns:
             return
         self._filling = True
