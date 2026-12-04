@@ -12,6 +12,10 @@
 - **主题可以注册自己的按钮种类。** 以前加一种主题化按钮必须改 `theme/apply.py` 里的 `KNOWN_KINDS` 和 `if kind == ...` 链。现在 `register_button_kind(name, factory)` 登记工厂，`factory(tokens, focus_ring)` 返回该种类的 standalone QSS；注册后 `apply_psi6_button_style`、换肤重刷与 `PaletteChange` 过滤器都按内置种类处理，`:focus` 仍按键盘焦点门控。同名重复注册替换旧工厂并清空样式缓存，内置种类名受保护，`unregister_button_kind` 可以撤销。
 - **加载态圆弧与文字整组居中。** 之前圆弧固定在 `x=10`，文字只靠加载态的 `padding-left` 右移，按钮稍宽两者就离得很远，整组也偏离中线。现在加载态的左侧内边距按「右侧基础内边距 + 圆弧槽位」算，`_LoadMark` 量出文字宽度并把圆弧放在文字左侧一个槽位处，圆弧与文字作为一组绕按钮中线对称；圆弧尺寸与间隙由 `theme.apply` 的 `LOAD_MARK_SIZE` / `LOAD_MARK_GAP` 统一，QSS 与绘制不再各写一套。
 - **导航标签的选中墨色不再漏给每一项。** Qt 的后代选择器不识别祖先的 `:checked`，原来的 `QPushButton:checked QLabel#psi6NavLabel` 对每个导航项都成立，所有标签都被画成主色加粗。标签改为按自身的 `psi6Selected` 属性着色：未选中 `color_sidebar_text`，选中 `color_text` 加标题字重；主色只留给图标和竖条（D11），浅色选中填充上的小字不再有对比度问题。
+- **样式表契约有测试守着。** 新增 `tests/test_qss_contract.py`，把三件事钉成不变式：祖先复合选择器不带伪状态、`focus_ring=True` 时所有 `:focus` 都经 `psi6KbdFocus` 门控、全局样式表的色值全部来自 token。浅色/深色 × 开关焦点环全矩阵覆盖，逐控件按钮表一并检查。
+- **用例卡片箭头不再常亮。** `QWidget#psi6Tile:hover QLabel#psi6TileArrow` 与导航标签同病：悬停规则对每张卡都成立，箭头恒为主色。改为卡片在 enter/leave 时写 `psi6Hover` 属性、QSS 按 `QLabel#psi6TileArrow[psi6Hover="on"]` 着色；子控件设 `WA_TransparentForMouseEvents`，整卡区域都是悬停判定区。
+- **`modern` 预设的度量只有一份。** `_MODERN_METRICS` 不再维护 18 项字面量表，改为从 `Tokens` 字段默认值派生；`compact` 仍是独立一套。
+- **`theme/apply.py` 按关注点拆分。** 2100 多行拆成 `theme/focus.py`（焦点环与键盘门控）、`theme/fonts.py`（字体构建与登记）、`theme/buttons.py`（按钮种类与逐控件重刷）、`theme/apply.py`（全局样式表与 `apply_theme`）。旧名全部从 `apply` 重新导出，现有导入路径不变；`_derived_radius` 移到 `tokens.py` 公开为 `derived_radius`。
 
 - **`Card(elevated=True)` 的投影跟随主题。** 之前用写死的 `#1B1916`：在浅色画布上是柔和的一层，在深色画布上却比背景（`#1a1816`）更黑，浮起的卡片变成一圈硬边。现在投影色由当前画布推导（比画布暗一档），并在 `PaletteChange` / `StyleChange` 时重算。投影不再是唯一一处绕过 token 的颜色。
 
