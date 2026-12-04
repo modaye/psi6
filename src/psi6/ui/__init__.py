@@ -54,6 +54,7 @@ from psi6.ui.kbd import KbdHint
 from psi6.ui.loading import BusyBar, Spinner
 from psi6.ui.log_console import LogConsole, LogConsoleHandler
 from psi6.ui.log_panel import LogPanel
+from psi6.ui.markdown_view import MarkdownView
 from psi6.ui.pagination import Pagination
 from psi6.ui.playlist import Playlist
 from psi6.ui.property_list import PropertyList
@@ -130,6 +131,7 @@ __all__ = [
     "LogConsole",
     "LogConsoleHandler",
     "LogPanel",
+    "MarkdownView",
     "MenuAction",
     "MenuTarget",
     "MessageList",

@@ -263,6 +263,11 @@ _USAGE: dict[str, tuple[str, str, str]] = {
         "任务过程日志。",
         "诊断日志（用 ``LogConsole``）。",
     ),
+    "MarkdownView": (
+        "只读 Markdown 视图，标题、列表、引用和代码跟随主题着色。",
+        "内置说明、README、发布记录。",
+        "表格与任务列表（Qt 的 CommonMark 子集不支持）；可编辑场景用编辑器。",
+    ),
     "MenuAction": (
         "``ContextMenu`` 里的一项：图标、快捷键提示、危险项、勾选 / 单选态、分隔线。",
         "描述一份右键菜单。",
