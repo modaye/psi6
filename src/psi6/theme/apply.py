@@ -15,6 +15,7 @@ from psi6.theme.buttons import (
     refresh_metrics,
     restyle_themed_buttons,
 )
+from psi6.theme.calendar import apply_calendar_theme
 from psi6.theme.chrome import chrome_images
 from psi6.theme.focus import (
     _FOCUS_RING_KEY,
@@ -837,6 +838,13 @@ QCalendarWidget QAbstractItemView {{
 QCalendarWidget QAbstractItemView:disabled {{
     color: {t.color_disabled};
 }}
+/* 日历把星期名和周数也画成表格单元格。全局 QTableView::item 的
+   min-height（row_height）和左右内边距会把 20px 行里的文字整行裁掉，
+   只剩选中底色；日历内部的单元格必须回到内容尺寸。 */
+QCalendarWidget QTableView::item {{
+    min-height: 0;
+    padding: 0;
+}}
 QScrollBar:vertical {{
     background: transparent;
     width: {bar}px;
@@ -1358,6 +1366,8 @@ def apply_theme(
     install_button_style_sync(app)
     app.setPalette(palette)
     _set_app_stylesheet(app, build_stylesheet(t, focus_ring=focus_ring))
+    # 日历的周末字色不走样式表（weekdayTextFormat），换主题时一起换。
+    apply_calendar_theme(app, t)
     # 先清空再写入时，Qt 只发 StyleChange，不发 FontChange / PaletteChange：
     # 未显示的控件不会重新打磨字体，用 token 名写的控件样式也不会跟着换色。
     # 这里显式补一遍，合计十几毫秒。

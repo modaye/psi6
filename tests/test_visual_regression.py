@@ -132,3 +132,43 @@ def test_theme_tokens_are_applied_to_components(qapp: QApplication, qtbot, theme
         assert primary_color.name() != light_primary, (
             f"[{theme}] 深色主题主按钮仍是浅色主色 {light_primary}，主题未生效"
         )
+
+
+def test_calendar_paints_weekdays_and_all_weeks(qapp: QApplication, qtbot) -> None:
+    """日历把星期名、周数和日期都画成表格单元格。
+
+    全局 ``QTableView::item`` 的 min-height（row_height ≥ 28）和左右内边距
+    曾把 20px 行里的文字整行裁掉，日历只剩选中底色。按行扫暗像素，
+    保证 7 行（星期名 + 6 周）都真的画出了内容。
+    """
+
+    from PySide6.QtCore import QDate
+    from PySide6.QtWidgets import QCalendarWidget, QTableView
+
+    apply_theme(qapp, Tokens.light())
+    qtbot.wait(0)
+
+    cal = QCalendarWidget()
+    qtbot.addWidget(cal)
+    cal.setSelectedDate(QDate(2026, 12, 15))
+    cal.show()
+    qtbot.wait(0)
+
+    view = cal.findChild(QTableView)
+    assert view is not None
+    model = view.model()
+    assert model is not None
+    assert model.rowCount() == 7  # 星期名 + 6 周
+    image = view.viewport().grab().toImage()
+    dpr = image.devicePixelRatio()
+
+    for row in range(model.rowCount()):
+        rect = view.visualRect(model.index(row, 0))
+        assert not rect.isEmpty(), f"第 {row} 行没有几何"
+        dark = 0
+        for y in range(round(rect.top() * dpr), round((rect.top() + rect.height()) * dpr)):
+            for x in range(0, image.width(), 2):
+                # 阈值放到 200：月末一周可能全是灰色邻月日期，但仍应看到字。
+                if image.pixelColor(x, y).lightness() < 200:
+                    dark += 1
+        assert dark > 0, f"第 {row} 行没有画出文字，日历单元格被裁掉了"

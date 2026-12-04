@@ -12,6 +12,10 @@
 
 - **`theme/apply.py` 按关注点拆分。** 2000 多行拆成 `theme/focus.py`（焦点环与键盘门控）、`theme/fonts.py`（字体构建）、`theme/buttons.py`（主题化按钮、逐控件重刷与度量刷新）、`theme/apply.py`（全局样式表与 `apply_theme`）。旧名全部从 `apply` 重新导出，现有导入路径不变。
 
+- **日历弹窗内部的单元格不再被表格行高裁掉。** `QCalendarWidget` 把星期名、周数和日期都画成内部 `QTableView` 的单元格，全局 `QTableView::item` 的 `min-height`（row_height）和左右内边距把 20px 行里的文字整行裁掉，日历经只剩一块选中底色。日历内部的单元格单独复位为内容尺寸。
+
+- **周末字色跟随主题。** Qt 给周六周日写死 `#ff0000`，现在改由 `weekdayTextFormat` 用主题的 `color_danger` 上色（样式表管不到它）。`QDateEdit` 的弹窗日历是懒创建的，首次显示时由应用级过滤器补上，换主题时已存在的日历一起重刷；应用自己设过周末格式的不覆盖。
+
 - **`Card(elevated=True)` 的投影跟随主题。** 之前用写死的 `#1B1916`：在浅色画布上是柔和的一层，在深色画布上却比背景（`#1a1816`）更黑，浮起的卡片变成一圈硬边。现在投影色由当前画布推导（比画布暗一档），并在 `PaletteChange` / `StyleChange` 时重算。投影不再是唯一一处绕过 token 的颜色。
 
 - **`PressScaleFilter` 修掉半构造期的崩溃。** `QObject.__init__` 期间 Qt 就可能回调 `eventFilter`，那时 `_host` 还没赋值，会抛 `AttributeError`。加类级默认值兜底。`OverlayManager` 之前踩过同一个坑。
