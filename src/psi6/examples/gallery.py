@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from PySide6.QtCore import QEvent, Qt, QTimer, Signal
-from PySide6.QtGui import QMouseEvent
+from PySide6.QtGui import QEnterEvent, QMouseEvent
 from PySide6.QtWidgets import (
     QApplication,
     QFrame,
@@ -135,6 +135,30 @@ class UseCaseCard(QWidget):
         arrow = QLabel("›")
         arrow.setObjectName("psi6TileArrow")
         row.addWidget(arrow, alignment=Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight)
+        self._arrow = arrow
+        # 子控件不吃鼠标事件，卡片的 enter / leave 才覆盖整块区域
+        for child in self.findChildren(QWidget):
+            child.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
+
+    def _sync_hover(self, hovered: bool) -> None:
+        """悬停写进箭头的 ``psi6Hover`` 属性：Qt 的后代选择器不识别祖先 ``:hover``。"""
+
+        value = "on" if hovered else "off"
+        if self._arrow.property("psi6Hover") == value:
+            return
+        self._arrow.setProperty("psi6Hover", value)
+        style = self._arrow.style()
+        style.unpolish(self._arrow)
+        style.polish(self._arrow)
+        self._arrow.update()
+
+    def enterEvent(self, event: QEnterEvent) -> None:
+        self._sync_hover(True)
+        super().enterEvent(event)
+
+    def leaveEvent(self, event: QEvent) -> None:
+        self._sync_hover(False)
+        super().leaveEvent(event)
 
     def mousePressEvent(self, event: QMouseEvent) -> None:
         if event.button() == Qt.MouseButton.LeftButton:
