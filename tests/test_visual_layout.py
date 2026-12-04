@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from PySide6.QtWidgets import QPushButton, QWidget
+from PySide6.QtWidgets import QPlainTextEdit, QPushButton, QWidget
 from pytestqt.qtbot import QtBot
 
 from psi6.runtime.logs import LogLevel, LogRecord
@@ -83,17 +83,19 @@ def test_playlist_activates_the_clicked_duplicate(qtbot: QtBot) -> None:
     assert playlist.current_index() == 0
 
 
-def test_diff_view_is_a_card(qtbot: QtBot) -> None:
+def test_diff_view_is_one_read_only_text_view(qtbot: QtBot) -> None:
     view = DiffView()
     qtbot.addWidget(view)
     assert view.objectName() == "psi6DiffView"
-    assert view._host.objectName() == "psi6DiffHost"
+    assert view.isReadOnly()
+    assert view.lineWrapMode() == QPlainTextEdit.LineWrapMode.NoWrap
+    assert view._gutter.isHidden()  # 空视图不显示行号栏
+
     view.set_lines([("+", "added"), ("-", "removed"), (" ", "same")])
-    names = [
-        view._column.itemAt(index).widget().objectName()
-        for index in range(view._column.count() - 1)
-    ]
-    assert names == ["psi6DiffAdd", "psi6DiffDel", "psi6DiffCtx"]
+    assert view.toPlainText().splitlines() == ["added", "removed", "same"]
+    assert not view._gutter.isHidden()
+    # 新增、删除各一条整行底色；上下文行不着色。
+    assert len(view.extraSelections()) == 2
 
 
 def test_composer_send_is_primary_and_transport_is_large(qtbot: QtBot) -> None:
