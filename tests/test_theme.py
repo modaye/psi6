@@ -80,6 +80,8 @@ def test_stylesheet_covers_native_widgets() -> None:
         "psi6ImageWell",
         # 0.7 补上的原生控件缺口：不接管这些段落，浅色主题下会露出 Fusion 默认外观。
         "QCalendarWidget",
+        # 日历内部的单元格会吃到全局 QTableView::item 的行高，必须单独复位。
+        "QCalendarWidget QTableView::item",
         "QSlider::groove:vertical",
         "QSlider::handle:vertical",
         "QTreeView::branch:has-children:closed",
