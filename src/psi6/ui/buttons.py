@@ -139,11 +139,12 @@ class _LoadMark(QWidget):
 
     def paintEvent(self, _event: QPaintEvent) -> None:
         name = self._button.objectName()
-        ink = (
-            token_color("color_on_primary")
-            if name in {"psi6Primary", "psi6Danger"}
-            else token_color("color_text")
-        )
+        if name == "psi6Danger":
+            ink = token_color("color_on_danger")
+        elif name == "psi6Primary":
+            ink = token_color("color_on_primary")
+        else:
+            ink = token_color("color_text")
         with create_painter(self, clear_pen=False) as painter:
             pen = QPen(as_color(ink))
             pen.setWidthF(2.0)
