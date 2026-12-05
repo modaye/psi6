@@ -19,7 +19,7 @@ def publish_tokens(app: QApplication, tokens: Tokens) -> None:
     """把全部 token 写到 ``QApplication`` 属性，供自绘控件读取。"""
 
     for item in fields(tokens):
-        if item.name == "icons":
+        if item.name in {"icons", "font_files"}:
             continue
         app.setProperty(property_name(item.name), getattr(tokens, item.name))
 

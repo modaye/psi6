@@ -25,6 +25,8 @@ class Theme:
     变体是 ``Theme`` 子类 / 实例或 ``Tokens``，自己的 ``base`` 不能再是 ``auto``。
     ``icon_dir`` 为相对路径时，相对**定义该类的模块文件**，
     不相对进程当前工作目录。未写 ``icon_dir`` 时，若模块旁边有含 ``*.svg`` 的 ``icons/``，则采用它。
+    ``font_files`` 同理：相对路径相对定义该类的模块，文件缺失时立即抛错；
+    登记后 ``font_family`` 可直接写品牌字体族名。
     """
 
     name: ClassVar[str] = "custom"
@@ -50,13 +52,16 @@ class Theme:
             base = _unresolved_tokens(variant)
         updates = dict(_class_overrides(cls))
         icon = _icon_directory(cls, updates.pop("icon_dir", None))
+        fonts = _font_files(cls, updates.pop("font_files", ()))
         if style_name is None:
             tokens = base.overlay(updates)
         else:
             tokens = merge_style(base, style_name, updates)
-        if icon is None:
-            return tokens
-        return replace(tokens, icon_dir=str(icon))
+        if icon is not None:
+            tokens = replace(tokens, icon_dir=str(icon))
+        if fonts:
+            tokens = replace(tokens, font_files=fonts)
+        return tokens
 
 
 def follows_system(theme: str | Tokens | Theme | type[Theme]) -> bool:
@@ -196,3 +201,24 @@ def _icon_directory(cls: type, explicit: Any) -> Path | None:
     if folder.is_dir() and any(folder.glob("*.svg")):
         return folder
     return None
+
+
+def _font_files(cls: type, explicit: Any) -> tuple[str, ...]:
+    """主题自带的字体文件。相对路径相对定义该类的模块，缺失时立即报错。"""
+
+    if isinstance(explicit, (str, Path)):
+        explicit = (explicit,)
+    if not isinstance(explicit, (list, tuple)):
+        return ()
+    files: list[str] = []
+    for item in explicit:
+        if not str(item).strip():
+            continue
+        path = Path(str(item)).expanduser()
+        if not path.is_absolute():
+            path = _module_dir(cls) / path
+        path = path.resolve()
+        if not path.is_file():
+            raise FileNotFoundError(f"主题字体文件不存在：{path}")
+        files.append(str(path))
+    return tuple(files)
