@@ -2,6 +2,16 @@
 
 ## 0.8.0
 
+- **导航标签的选中墨色不再漏给每一项。** Qt 的后代选择器不识别祖先的 `:checked`，原来的 `QPushButton:checked QLabel#psi6NavLabel` 对每个导航项都成立，所有标签都被画成主色加粗。标签改为按自身的 `psi6Selected` 属性着色：未选中 `color_sidebar_text`，选中 `color_text` 加标题字重；主色只留给图标和竖条（D11），浅色选中填充上的小字不再有对比度问题。
+
+- **样式表契约有测试守着。** 新增 `tests/test_qss_contract.py`，把三件事钉成不变式：祖先复合选择器不带伪状态、`focus_ring=True` 时所有 `:focus` 都经 `psi6KbdFocus` 门控、全局样式表的色值全部来自 token。浅色/深色 × 开关焦点环全矩阵覆盖，逐控件按钮表一并检查。
+
+- **用例卡片箭头不再常亮。** `QWidget#psi6Tile:hover QLabel#psi6TileArrow` 与导航标签同病：悬停规则对每张卡都成立，箭头恒为主色。改为卡片在 enter/leave 时写 `psi6Hover` 属性、QSS 按 `QLabel#psi6TileArrow[psi6Hover="on"]` 着色；子控件设 `WA_TransparentForMouseEvents`，整卡区域都是悬停判定区。
+
+- **`modern` 预设的度量只有一份。** `_MODERN_METRICS` 不再维护 18 项字面量表，改为从 `Tokens` 字段默认值派生；`compact` 仍是独立一套。
+
+- **`theme/apply.py` 按关注点拆分。** 2000 多行拆成 `theme/focus.py`（焦点环与键盘门控）、`theme/fonts.py`（字体构建）、`theme/buttons.py`（主题化按钮、逐控件重刷与度量刷新）、`theme/apply.py`（全局样式表与 `apply_theme`）。旧名全部从 `apply` 重新导出，现有导入路径不变。
+
 - **`Card(elevated=True)` 的投影跟随主题。** 之前用写死的 `#1B1916`：在浅色画布上是柔和的一层，在深色画布上却比背景（`#1a1816`）更黑，浮起的卡片变成一圈硬边。现在投影色由当前画布推导（比画布暗一档），并在 `PaletteChange` / `StyleChange` 时重算。投影不再是唯一一处绕过 token 的颜色。
 
 - **`PressScaleFilter` 修掉半构造期的崩溃。** `QObject.__init__` 期间 Qt 就可能回调 `eventFilter`，那时 `_host` 还没赋值，会抛 `AttributeError`。加类级默认值兜底。`OverlayManager` 之前踩过同一个坑。

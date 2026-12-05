@@ -28,26 +28,28 @@ _NESTED_FIELDS: dict[str, dict[str, str]] = {
     "switch": {"width": "switch_width", "height": "switch_height"},
 }
 
-_MODERN_METRICS: dict[str, int] = {
-    "space_sm": 8,
-    "space_md": 12,
-    "space_lg": 16,
-    "radius": 6,
-    "button_radius": 6,
-    "icon_size": 16,
-    "control_height": 36,
-    "control_height_sm": 28,
-    "row_height": 32,
-    "focus_ring_width": 2,
-    "title_bar_height": 36,
-    "switch_width": 42,
-    "switch_height": 24,
-    "sidebar_width": 212,
-    "sidebar_compact_width": 56,
-    "font_size": 13,
-    "font_size_sm": 12,
-    "font_size_title": 18,
-}
+# ``modern`` 预设的字段集合：取值直接取 ``Tokens`` 的字段默认值（见类后的
+# ``_MODERN_METRICS``），不再维护第二份度量表。``compact`` 才是独立的一套。
+_METRIC_FIELDS: tuple[str, ...] = (
+    "space_sm",
+    "space_md",
+    "space_lg",
+    "radius",
+    "button_radius",
+    "icon_size",
+    "control_height",
+    "control_height_sm",
+    "row_height",
+    "focus_ring_width",
+    "title_bar_height",
+    "switch_width",
+    "switch_height",
+    "sidebar_width",
+    "sidebar_compact_width",
+    "font_size",
+    "font_size_sm",
+    "font_size_title",
+)
 
 _COMPACT_METRICS: dict[str, int] = {
     "space_sm": 4,
@@ -253,6 +255,10 @@ class Tokens:
         if not self.color_control_border:
             updates["color_control_border"] = self.color_border
         return replace(self, **updates) if updates else self
+
+
+# ``modern`` 预设 == ``Tokens`` 的字段默认值。改默认值，modern 跟着变。
+_MODERN_METRICS: dict[str, int] = {name: getattr(Tokens(), name) for name in _METRIC_FIELDS}
 
 
 def merge_style(base: Tokens, style: str, updates: Mapping[str, Any]) -> Tokens:
