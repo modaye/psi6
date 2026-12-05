@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import hashlib
+import re
 import tempfile
 import time
 from pathlib import Path
@@ -22,6 +23,22 @@ SEARCH_PREFIX = "psi6icon"
 _CACHE_MAX_AGE = 30 * 24 * 60 * 60
 _pruned = False
 _IMAGES: dict[tuple[int, int], dict[str, str]] = {}
+# 只改根 ``<svg>`` 的 width/height，不碰 ``stroke-width`` 这类以 -width 结尾的属性。
+_ROOT_SVG = re.compile(r"<svg\b(?P<attrs>[^>]*)>", re.IGNORECASE)
+_SIZE_ATTR = re.compile(
+    r"(?<![\w-])(?:width|height)\s*=\s*(?:\"[^\"]*\"|'[^']*')", re.IGNORECASE
+)
+
+
+def _resize_root_svg(markup: str, extent: int) -> str:
+    """把根标签的宽高换成逻辑像素。固定色、任意 viewBox、无尺寸属性都适用。"""
+
+    def replace(match: re.Match[str]) -> str:
+        attrs = " ".join(_SIZE_ATTR.sub("", match.group("attrs")).split())
+        prefix = f" {attrs}" if attrs else ""
+        return f'<svg{prefix} width="{extent}" height="{extent}">'
+
+    return _ROOT_SVG.sub(replace, markup, count=1)
 
 
 def cache_dir() -> Path:
@@ -74,7 +91,7 @@ def qss_icon_ref(name: str, *, color: str, size: int) -> str:
     QDir.setSearchPaths(SEARCH_PREFIX, [str(folder.resolve())])
     path = folder / f"{stem}.svg"
     markup = svg_for(name).replace("currentColor", color)
-    markup = markup.replace('width="24" height="24"', f'width="{extent}" height="{extent}"', 1)
+    markup = _resize_root_svg(markup, extent)
     # 同一主题反复套用时不重写临时文件，减少磁盘抖动。
     if not path.is_file() or path.read_text(encoding="utf-8") != markup:
         path.write_text(markup, encoding="utf-8")
