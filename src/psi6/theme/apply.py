@@ -1485,6 +1485,10 @@ def _set_app_stylesheet(app: QApplication, sheet: str) -> None:
 # rules) one global sheet can never satisfy that, so themed buttons are styled
 # per-widget instead. A per-widget stylesheet is parsed standalone and is immune
 # to the global cascade bug, so every themed button renders correctly.
+# 加载态圆弧的尺寸与它和文字之间的间隙。``ui.buttons._LoadMark`` 用这两个值
+# 定尺寸、算位置；这里的 QSS 用同样的和预留左侧内边距，两边一起改才能整组居中。
+LOAD_MARK_SIZE = 14
+LOAD_MARK_GAP = 6
 KNOWN_KINDS = {
     "psi6Primary",
     "psi6Danger",
@@ -1543,6 +1547,11 @@ def _build_button_stylesheet(kind: str, t: Tokens, *, focus_ring: bool) -> str:
     focus_min_h_nb = max(12, ch - 2 * ring)
     nav_focus_pad = max(0, t.space_sm - ring)
     title_w = t.font_weight_title
+    # 加载态：左侧多留一个圆弧槽位。基类 QPushButton 的左右内边距都是
+    # ``space_md``，只把左侧加到「右侧 + 槽位」，文字中心正好右移半个槽位；
+    # 圆弧贴着文字左侧留有 ``LOAD_MARK_GAP``，整组就以按钮中心对称。
+    load_pad = t.space_md + LOAD_MARK_SIZE + LOAD_MARK_GAP
+    link_load_pad = t.space_sm + LOAD_MARK_SIZE + LOAD_MARK_GAP
 
     # 焦点环开关与全局 QSS 一致：关闭时只抑制原生焦点框，聚焦不改外观与尺寸。
     if focus_ring:
@@ -1604,7 +1613,7 @@ QPushButton:disabled {{
 }}
 {primary_focus}
 QPushButton[psi6Loading="true"] {{
-    padding-left: {t.icon_size + t.space_md}px;
+    padding-left: {load_pad}px;
 }}"""
     if kind == "psi6Danger":
         frame = (
@@ -1628,7 +1637,7 @@ QPushButton:disabled {{
 }}
 {danger_focus}
 QPushButton[psi6Loading="true"] {{
-    padding-left: {t.icon_size + t.space_md}px;
+    padding-left: {load_pad}px;
 }}"""
     if kind == "psi6Ghost":
         return f"""\
@@ -1642,7 +1651,7 @@ QPushButton:pressed {{ background: {t.color_pressed}; }}
 {ghost_focus}
 QPushButton:disabled {{ color: {t.color_disabled}; background: {t.color_bg}; border-color: {t.color_border_subtle}; }}
 QPushButton[psi6Loading="true"] {{
-    padding-left: {t.icon_size + t.space_md}px;
+    padding-left: {load_pad}px;
 }}"""
     if kind == "psi6Link":
         return f"""\
@@ -1659,7 +1668,7 @@ QPushButton:pressed {{ background: transparent; }}
 {link_focus}
 QPushButton:disabled {{ color: {t.color_disabled}; }}
 QPushButton[psi6Loading="true"] {{
-    padding-left: {t.icon_size + t.space_md}px;
+    padding-left: {link_load_pad}px;
 }}"""
     if kind == "psi6Segment":
         return f"""\

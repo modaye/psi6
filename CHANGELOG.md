@@ -2,6 +2,8 @@
 
 ## 0.8.0
 
+- **加载态圆弧与文字整组居中。** 之前圆弧固定在 `x=10`，文字只靠加载态的 `padding-left` 右移，按钮稍宽两者就离得很远，整组也偏离中线。现在加载态的左侧内边距按「右侧基础内边距 + 圆弧槽位」算，`_LoadMark` 量出文字宽度并把圆弧放在文字左侧一个槽位处，圆弧与文字作为一组绕按钮中线对称；圆弧尺寸与间隙由 `theme.apply` 的 `LOAD_MARK_SIZE` / `LOAD_MARK_GAP` 统一，QSS 与绘制不再各写一套。
+
 - **`Card(elevated=True)` 的投影跟随主题。** 之前用写死的 `#1B1916`：在浅色画布上是柔和的一层，在深色画布上却比背景（`#1a1816`）更黑，浮起的卡片变成一圈硬边。现在投影色由当前画布推导（比画布暗一档），并在 `PaletteChange` / `StyleChange` 时重算。投影不再是唯一一处绕过 token 的颜色。
 
 - **`PressScaleFilter` 修掉半构造期的崩溃。** `QObject.__init__` 期间 Qt 就可能回调 `eventFilter`，那时 `_host` 还没赋值，会抛 `AttributeError`。加类级默认值兜底。`OverlayManager` 之前踩过同一个坑。
