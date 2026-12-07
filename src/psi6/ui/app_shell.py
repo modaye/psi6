@@ -73,9 +73,7 @@ def _svg_pixmap(path: Path, extent: int, ratio: float) -> QPixmap:
         box = QSize(extent, extent)
     scale = extent / max(1, max(box.width(), box.height()))
     logical = QSize(max(1, round(box.width() * scale)), max(1, round(box.height() * scale)))
-    pixels = QSize(
-        max(1, round(logical.width() * ratio)), max(1, round(logical.height() * ratio))
-    )
+    pixels = QSize(max(1, round(logical.width() * ratio)), max(1, round(logical.height() * ratio)))
     image = QImage(pixels, QImage.Format.Format_ARGB32_Premultiplied)
     image.fill(Qt.GlobalColor.transparent)
     painter = QPainter(image)
