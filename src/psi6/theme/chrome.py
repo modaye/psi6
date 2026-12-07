@@ -25,9 +25,7 @@ _pruned = False
 _IMAGES: dict[tuple[int, int], dict[str, str]] = {}
 # 只改根 ``<svg>`` 的 width/height，不碰 ``stroke-width`` 这类以 -width 结尾的属性。
 _ROOT_SVG = re.compile(r"<svg\b(?P<attrs>[^>]*)>", re.IGNORECASE)
-_SIZE_ATTR = re.compile(
-    r"(?<![\w-])(?:width|height)\s*=\s*(?:\"[^\"]*\"|'[^']*')", re.IGNORECASE
-)
+_SIZE_ATTR = re.compile(r"(?<![\w-])(?:width|height)\s*=\s*(?:\"[^\"]*\"|'[^']*')", re.IGNORECASE)
 
 
 def _resize_root_svg(markup: str, extent: int) -> str:
