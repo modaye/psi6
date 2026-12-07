@@ -109,8 +109,6 @@ def test_badge_and_segment_use_role_foregrounds() -> None:
 
 
 def test_contrast_notes_checks_each_role_foreground() -> None:
-    tokens = Tokens.light().overlay(
-        {"color_warning": "#f0e68c", "color_on_warning": "#ffffff"}
-    )
+    tokens = Tokens.light().overlay({"color_warning": "#f0e68c", "color_on_warning": "#ffffff"})
     notes = contrast_notes(tokens)
     assert any("警告色文字" in note for note in notes)

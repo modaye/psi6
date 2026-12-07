@@ -279,9 +279,7 @@ class Tokens:
         updates["color_on_danger_hover"] = self.color_on_danger_hover or on_danger
         updates["color_on_danger_pressed"] = self.color_on_danger_pressed or on_danger
         updates["color_on_primary_hover"] = self.color_on_primary_hover or self.color_on_primary
-        updates["color_on_primary_pressed"] = (
-            self.color_on_primary_pressed or self.color_on_primary
-        )
+        updates["color_on_primary_pressed"] = self.color_on_primary_pressed or self.color_on_primary
         updates["color_on_success"] = self.color_on_success or self.color_on_primary
         updates["color_on_warning"] = self.color_on_warning or self.color_on_primary
         updates["color_on_info"] = self.color_on_info or self.color_on_primary
