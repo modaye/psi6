@@ -10,6 +10,7 @@ from psi6.theme.tokens import Tokens
 
 _FAMILY_RE = re.compile(r'"[^"]*"|\'[^\']*\'|[^,]+')
 
+
 def font_families(declaration: str) -> list[str]:
     """把 ``"A", "B", sans-serif`` 拆成 Qt 用的字体族回退列表。"""
 
