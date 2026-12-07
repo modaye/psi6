@@ -45,6 +45,7 @@ _FOCUS_SELECTORS: dict[str, str] = {
     "icon_button": "QToolButton#psi6IconButton:focus",
 }
 
+
 def _focus_rules(
     t: Tokens,
     *,
@@ -92,6 +93,7 @@ def _focus_rules(
         rules[key] = f"{selector} {{\n{body}\n}}"
     return rules
 
+
 def _gate_focus_keyboard(sheet: str) -> str:
     """把样式表里的 ``:focus`` 收成键盘焦点。
 
@@ -100,6 +102,7 @@ def _gate_focus_keyboard(sheet: str) -> str:
     """
 
     return _FOCUS_PSEUDO.sub(f':focus[{_KBD_FOCUS_PROP}="{_KBD_FOCUS_ON}"]', sheet)
+
 
 def keyboard_focus_ring(widget: QWidget) -> bool:
     """自绘控件是否该画焦点环。

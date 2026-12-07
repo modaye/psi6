@@ -44,6 +44,7 @@ __all__ = [
     "restyle_themed_buttons",
 ]
 
+
 def _arrow_css(tokens: Tokens) -> str:
     """下拉/步进箭头用着色 chevron，不要 Fusion 默认三角。"""
 
@@ -1307,6 +1308,7 @@ QLabel#psi6SettingTitle {{
     if focus_ring:
         return _gate_focus_keyboard(sheet)
     return sheet
+
 
 def apply_theme(
     app: QApplication, tokens: Tokens | None = None, *, focus_ring: bool = True
