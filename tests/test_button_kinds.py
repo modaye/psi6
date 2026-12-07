@@ -56,7 +56,7 @@ def brand_kind():
 
 def test_registered_kind_joins_themed_kinds(brand_kind: str) -> None:
     assert brand_kind in themed_button_kinds()
-    assert KNOWN_KINDS <= themed_button_kinds()
+    assert themed_button_kinds() >= KNOWN_KINDS
     sheet = psi6_button_stylesheet(brand_kind, Tokens.light())
     assert Tokens.light().color_primary in sheet
     assert psi6_button_stylesheet("psi6Primary", Tokens.light())
