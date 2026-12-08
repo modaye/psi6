@@ -104,6 +104,8 @@ class Tokens:
     分隔线、卡片、对话框仍用 ``color_border``。需要把控件边和结构边分开时再写值。
     ``color_on_control`` 是勾、减号和开关滑块的墨色，留空时等于 ``color_on_primary``；
     按钮文字要黑、控件指示器要求白的品牌可以只覆盖这一条。
+    ``nav_accent_width`` 是导航选中竖条的宽度；留空（0）等于 ``focus_ring_width``，
+    两者可以分开调，例如 2px 焦点环配 3px 竖条。
     图标：主题旁 ``icons/search.svg`` 与 ``Icon("search")`` 同名即覆盖。
     """
 
@@ -151,6 +153,7 @@ class Tokens:
     radius: int = 6
     button_radius: int = 6
     focus_ring_width: int = 2
+    nav_accent_width: int = 0
     window_radius: int = 10
     sidebar_width: int = 212
     sidebar_compact_width: int = 56
@@ -259,7 +262,7 @@ class Tokens:
         return replace(self, **kwargs) if kwargs else self
 
     def resolve_states(self) -> Tokens:
-        """补齐空的状态色，并把空的控件描边收成 ``color_border``。显式值保留。"""
+        """补齐空的状态色与竖条宽度，并把空的控件描边收成 ``color_border``。显式值保留。"""
 
         updates: dict[str, Any] = {}
         if not self.color_pressed:
@@ -288,6 +291,8 @@ class Tokens:
         updates["color_on_info"] = self.color_on_info or self.color_on_primary
         if not self.color_on_control:
             updates["color_on_control"] = self.color_on_primary
+        if not self.nav_accent_width:
+            updates["nav_accent_width"] = max(2, self.focus_ring_width)
         return replace(self, **updates) if updates else self
 
 
