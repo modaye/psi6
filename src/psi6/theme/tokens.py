@@ -29,7 +29,10 @@ _ON_COLOR_FIELDS = {
     "color_on_warning",
     "color_on_info",
 }
-_OPTIONAL_COLOR_FIELDS = _STATE_FIELDS | _ON_COLOR_FIELDS | {"color_control_border", "color_on_control"}
+_OPTIONAL_COLOR_FIELDS = _STATE_FIELDS | _ON_COLOR_FIELDS | {
+    "color_control_border",
+    "color_on_control",
+}
 _HOVER_SHADE = "#ffffff"
 _PRESS_SHADE = "#10151c"
 
@@ -39,26 +42,28 @@ _NESTED_FIELDS: dict[str, dict[str, str]] = {
     "switch": {"width": "switch_width", "height": "switch_height"},
 }
 
-_MODERN_METRICS: dict[str, int] = {
-    "space_sm": 8,
-    "space_md": 12,
-    "space_lg": 16,
-    "radius": 6,
-    "button_radius": 6,
-    "icon_size": 16,
-    "control_height": 36,
-    "control_height_sm": 28,
-    "row_height": 32,
-    "focus_ring_width": 2,
-    "title_bar_height": 36,
-    "switch_width": 42,
-    "switch_height": 24,
-    "sidebar_width": 212,
-    "sidebar_compact_width": 56,
-    "font_size": 13,
-    "font_size_sm": 12,
-    "font_size_title": 18,
-}
+# ``modern`` 预设的字段集合：取值直接取 ``Tokens`` 的字段默认值（见类后的
+# ``_MODERN_METRICS``），不再维护第二份度量表。``compact`` 才是独立的一套。
+_METRIC_FIELDS: tuple[str, ...] = (
+    "space_sm",
+    "space_md",
+    "space_lg",
+    "radius",
+    "button_radius",
+    "icon_size",
+    "control_height",
+    "control_height_sm",
+    "row_height",
+    "focus_ring_width",
+    "title_bar_height",
+    "switch_width",
+    "switch_height",
+    "sidebar_width",
+    "sidebar_compact_width",
+    "font_size",
+    "font_size_sm",
+    "font_size_title",
+)
 
 _COMPACT_METRICS: dict[str, int] = {
     "space_sm": 4,
@@ -290,7 +295,9 @@ class Tokens:
         updates["color_on_danger_hover"] = self.color_on_danger_hover or on_danger
         updates["color_on_danger_pressed"] = self.color_on_danger_pressed or on_danger
         updates["color_on_primary_hover"] = self.color_on_primary_hover or self.color_on_primary
-        updates["color_on_primary_pressed"] = self.color_on_primary_pressed or self.color_on_primary
+        updates["color_on_primary_pressed"] = (
+            self.color_on_primary_pressed or self.color_on_primary
+        )
         updates["color_on_success"] = self.color_on_success or self.color_on_primary
         updates["color_on_warning"] = self.color_on_warning or self.color_on_primary
         updates["color_on_info"] = self.color_on_info or self.color_on_primary
@@ -299,6 +306,18 @@ class Tokens:
         if not self.nav_accent_width:
             updates["nav_accent_width"] = max(2, self.focus_ring_width)
         return replace(self, **updates) if updates else self
+
+
+# ``modern`` 预设 == ``Tokens`` 的字段默认值。改默认值，modern 跟着变。
+_MODERN_METRICS: dict[str, int] = {name: getattr(Tokens(), name) for name in _METRIC_FIELDS}
+
+
+def derived_radius(radius: int, *, extra: int = 0, floor: int = 0) -> int:
+    """由控件半径推导局部圆角。``radius=0`` 是显式直角，不被 ``floor`` 抬起。"""
+
+    if radius <= 0:
+        return 0
+    return max(radius + extra, floor)
 
 
 def merge_style(base: Tokens, style: str, updates: Mapping[str, Any]) -> Tokens:
