@@ -1518,6 +1518,7 @@ def _set_app_stylesheet(app: QApplication, sheet: str) -> None:
 # rules) one global sheet can never satisfy that, so themed buttons are styled
 # per-widget instead. A per-widget stylesheet is parsed standalone and is immune
 # to the global cascade bug, so every themed button renders correctly.
+# 以下是内置种类；主题可用 ``register_button_kind`` 追加自己的种类。
 KNOWN_KINDS = {
     "psi6Primary",
     "psi6Danger",
@@ -1532,6 +1533,49 @@ _RESOLVED_TOKENS_KEY = "psi6ResolvedTokens"
 _style_filter: QObject | None = None
 # 同一套 token、同一种按钮，样式串相同。换肤时几十个按钮共用一份。
 _BUTTON_SHEETS: dict[tuple[str, int, bool], str] = {}
+# 主题注册的按钮种类：名字 -> 工厂 ``(已解析 token, focus_ring) -> QSS``。
+# 注册后与内置种类一样参与逐控件套用、换肤重刷与 PaletteChange 重刷。
+_BUTTON_KIND_FACTORIES: dict[str, Callable[[Tokens, bool], str]] = {}
+
+
+def register_button_kind(kind: str, factory: Callable[[Tokens, bool], str]) -> None:
+    """登记一种主题化按钮，让主题不必改 psi6 源码就能加按钮种类。
+
+    ``factory`` 收到已解析状态的 token 与焦点环开关，返回这种按钮的
+    standalone QSS（选择器直接写 ``QPushButton`` 及其伪类/属性变体）。
+    注册后 ``apply_psi6_button_style``、``restyle_themed_buttons`` 与
+    PaletteChange 过滤器都会把它当作内置种类；``:focus`` 仍按键盘焦点门控。
+    同名重复注册会替换旧工厂并清空样式缓存，内置种类名不可覆盖。
+    """
+
+    name = str(kind or "").strip()
+    if not name:
+        raise ValueError("按钮种类名不能为空")
+    if name in KNOWN_KINDS:
+        raise ValueError(f"{name} 是内置按钮种类，不能重新登记")
+    if not callable(factory):
+        raise TypeError("factory 必须可调用")
+    _BUTTON_KIND_FACTORIES[name] = factory
+    _BUTTON_SHEETS.clear()
+
+
+def unregister_button_kind(kind: str) -> None:
+    """撤销一种主题注册的按钮种类。已刷上的控件保留当前样式，下次重刷时跳过。"""
+
+    if _BUTTON_KIND_FACTORIES.pop(str(kind), None) is not None:
+        _BUTTON_SHEETS.clear()
+
+
+def themed_button_kinds() -> set[str]:
+    """当前生效的主题化按钮种类：内置 + 主题注册。"""
+
+    return KNOWN_KINDS | set(_BUTTON_KIND_FACTORIES)
+
+
+def _is_themed_kind(kind: str) -> bool:
+    """是否主题化按钮；事件过滤器每帧都走这里，不做集合拼接。"""
+
+    return kind in KNOWN_KINDS or kind in _BUTTON_KIND_FACTORIES
 
 
 def psi6_button_stylesheet(
@@ -1561,6 +1605,9 @@ def psi6_button_stylesheet(
 def _build_button_stylesheet(kind: str, t: Tokens, *, focus_ring: bool) -> str:
     """按一套已解析的 token 拼出这一种按钮的样式表。"""
 
+    factory = _BUTTON_KIND_FACTORIES.get(kind)
+    if factory is not None:
+        return factory(t, focus_ring)
     r = t.radius
     ch = t.control_height
     ring = max(1, t.focus_ring_width)
@@ -1846,7 +1893,7 @@ def apply_psi6_button_style(widget, kind: str | None = None) -> None:
     """Style ``widget`` as a themed psi6 button using the active resolved tokens."""
 
     kind = kind or widget.objectName()
-    if kind not in KNOWN_KINDS:
+    if not _is_themed_kind(kind):
         return
     app = QApplication.instance()
     tokens = app.property(_RESOLVED_TOKENS_KEY) if app is not None else None
@@ -1873,7 +1920,7 @@ def restyle_themed_buttons(app: QApplication) -> None:
     """
 
     for widget in app.allWidgets():
-        if isinstance(widget, QPushButton) and widget.objectName() in KNOWN_KINDS:
+        if isinstance(widget, QPushButton) and _is_themed_kind(widget.objectName()):
             apply_psi6_button_style(widget)
 
 
@@ -1970,7 +2017,7 @@ class _Psi6ButtonStyleFilter(QObject):
             if (
                 int(event.type()) == int(QEvent.Type.PaletteChange)
                 and isinstance(obj, QPushButton)
-                and obj.objectName() in KNOWN_KINDS
+                and _is_themed_kind(obj.objectName())
             ):
                 apply_psi6_button_style(obj)
         except Exception:
