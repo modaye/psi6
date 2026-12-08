@@ -65,8 +65,8 @@ def test_stylesheet_covers_native_widgets() -> None:
         "QTreeView",
         "psi6Toast",
         "psi6BusyOverlay",
-        "psi6DiffHost",
-        "psi6DiffView",
+        # DiffView 是单个只读文本视图，不再逐行建控件。
+        "QPlainTextEdit#psi6DiffView",
         "psi6Switch",
         "psi6SettingRow",
         "QDateTimeEdit",
@@ -78,6 +78,8 @@ def test_stylesheet_covers_native_widgets() -> None:
         "psi6CheckList",
         "psi6ContentDialog",
         "psi6ImageWell",
+        # Markdown 视图自己上边框和表面底，不靠 QTextBrowser 默认外观。
+        "QTextBrowser#psi6Markdown",
         # 0.7 补上的原生控件缺口：不接管这些段落，浅色主题下会露出 Fusion 默认外观。
         "QCalendarWidget",
         # 日历内部的单元格会吃到全局 QTableView::item 的行高，必须单独复位。

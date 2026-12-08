@@ -38,6 +38,7 @@ from psi6.ui.collapsible import Collapsible
 from psi6.ui.column_picker import ColumnPicker, column_toggle_menu
 from psi6.ui.data_table import DataTable, TableColumn
 from psi6.ui.desktop_window import DesktopWindow
+from psi6.ui.diff_view import DiffView
 from psi6.ui.empty_state import EmptyState
 from psi6.ui.file_input import FileInput, FolderInput
 from psi6.ui.floating.desktop_icon import DesktopFloatIcon
@@ -48,6 +49,7 @@ from psi6.ui.form import FormError, pydantic_form
 from psi6.ui.icon import IconButton
 from psi6.ui.log_console import LogConsole
 from psi6.ui.log_panel import LogPanel
+from psi6.ui.markdown_view import MarkdownView
 from psi6.ui.property_list import PropertyList
 from psi6.ui.radial.radial_menu import RadialMenu
 from psi6.ui.search_field import SearchField
@@ -87,10 +89,42 @@ _DESTINATIONS = (
     NavDestination("workbench", "多视图", "layout-dashboard"),
     NavDestination("floating", "浮动", "spark"),
     NavDestination("compose", "组合", "grid"),
+    NavDestination("docs", "文档", "file"),
+    NavDestination("diff", "差异", "git-branch"),
 )
 
 _STATE_ROWS = ("默认", "悬停", "按下", "焦点", "禁用", "错误", "选中")
 _NA = "不适用"
+
+_DOCS_MARKDOWN = """# 使用说明
+
+段落里的 `空格` 是行内代码。链接 [psi6 仓库](https://example.com) 交给系统打开。
+
+## 步骤
+
+1. 准备一份 Markdown 文本
+2. 调 `set_markdown()` 渲染
+3. 相对图片和链接交给 `set_base_url()`
+
+```python
+from psi6.ui import MarkdownView
+
+view = MarkdownView()
+view.set_markdown("# 标题")
+```
+
+> 表格、任务列表和脚注不在 Qt 的 CommonMark 子集里，需要时改用富文本视图。
+"""
+
+_DIFF_LINES = (
+    ("@", "@@ -1,5 +1,6 @@"),
+    (" ", "def run(job):"),
+    (" ", "    tables = read(job.path)"),
+    ("-", "    rows = [row for row in tables]"),
+    ("+", "    rows = [normalize(row) for row in tables]"),
+    ("+", "    check(rows)"),
+    (" ", "    return rows"),
+)
 
 
 class KitWindow(DesktopWindow):
@@ -133,6 +167,8 @@ class KitWindow(DesktopWindow):
             "workbench": self._page_workbench,
             "floating": self._page_floating,
             "compose": self._page_compose,
+            "docs": self._page_docs,
+            "diff": self._page_diff,
         }
         for page_id, factory in pages.items():
             self.shell.add_page(page_id, factory())
@@ -1298,6 +1334,40 @@ class KitWindow(DesktopWindow):
         column.addWidget(actions)
         column.addWidget(table, stretch=1)
         column.addWidget(log, stretch=1)
+        return self._wrap(header, body)
+
+    def _page_docs(self) -> QWidget:
+        """MarkdownView 的长文档形态：标题、列表、代码和引用同屏。"""
+
+        header = PageHeader(
+            "文档",
+            hint="MarkdownView 只读渲染：正文与链接取 palette，代码块用下沉底色和等宽字体。",
+            icon="file",
+        )
+        view = MarkdownView()
+        view.set_markdown(_DOCS_MARKDOWN)
+        body = QWidget()
+        column = QVBoxLayout(body)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(12)
+        column.addWidget(view, stretch=1)
+        return self._wrap(header, body)
+
+    def _page_diff(self) -> QWidget:
+        """DiffView 的样张：块头、上下文、成对删增和行内改动。"""
+
+        header = PageHeader(
+            "差异",
+            hint="DiffView 只读展示补丁：左旧右新行号，块头带坐标，成对删增行标出改动的字符。",
+            icon="git-branch",
+        )
+        view = DiffView()
+        view.set_lines(_DIFF_LINES)
+        body = QWidget()
+        column = QVBoxLayout(body)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(12)
+        column.addWidget(view, stretch=1)
         return self._wrap(header, body)
 
     def _apply_theme(self, theme: str | Theme | type[Theme]) -> None:

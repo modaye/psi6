@@ -149,7 +149,7 @@ _USAGE: dict[str, tuple[str, str, str]] = {
         "无边框需求之外自绘标题栏。",
     ),
     "DiffView": (
-        "统一 diff 的着色视图。",
+        "统一 diff 的只读视图：双侧行号、块头、整行底色和行内改动高亮。",
         "展示补丁文本。",
         "Git 解析或合并。",
     ),
@@ -262,6 +262,11 @@ _USAGE: dict[str, tuple[str, str, str]] = {
         "可筛选的操作日志表，默认最多 2000 条。",
         "任务过程日志。",
         "诊断日志（用 ``LogConsole``）。",
+    ),
+    "MarkdownView": (
+        "只读 Markdown 视图，标题、列表、引用和代码跟随主题着色。",
+        "内置说明、README、发布记录。",
+        "表格与任务列表（Qt 的 CommonMark 子集不支持）；可编辑场景用编辑器。",
     ),
     "MenuAction": (
         "``ContextMenu`` 里的一项：图标、快捷键提示、危险项、勾选 / 单选态、分隔线。",
