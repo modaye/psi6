@@ -8,7 +8,7 @@ from contextlib import suppress
 from inspect import Parameter, signature
 
 from PySide6.QtCore import QEvent, QObject, Qt
-from PySide6.QtGui import QColor, QFocusEvent, QFont, QPalette
+from PySide6.QtGui import QColor, QFocusEvent, QFont, QFontDatabase, QPalette
 from PySide6.QtWidgets import QApplication, QLayout, QPushButton, QStyleFactory, QWidget
 
 from psi6.theme.chrome import chrome_images
@@ -128,6 +128,29 @@ def build_font(tokens: Tokens) -> QFont:
         font.setFamilies(families)
     font.setPixelSize(max(1, int(tokens.font_size)))
     return font
+
+
+_FONT_FILES_KEY = "psi6LoadedFontFiles"
+
+
+def register_font_files(app: QApplication, files: tuple[str, ...]) -> list[str]:
+    """把主题自带的字体文件登记进 ``QFontDatabase``，同一套文件只登记一次。
+
+    返回本次新登记的字体族名；文件无效时静默跳过，不影响其他字体。
+    """
+
+    if not files:
+        return []
+    key = "\n".join(files)
+    if app.property(_FONT_FILES_KEY) == key:
+        return []
+    loaded: list[str] = []
+    for path in files:
+        font_id = QFontDatabase.addApplicationFont(str(path))
+        if font_id != -1:
+            loaded.extend(QFontDatabase.applicationFontFamilies(font_id))
+    app.setProperty(_FONT_FILES_KEY, key)
+    return loaded
 
 
 def _arrow_css(tokens: Tokens) -> str:
@@ -1417,6 +1440,7 @@ def apply_theme(
 
     publish_tokens(app, t)
     apply_theme_icons(icon_dir=t.icon_dir, icons=t.icons)
+    register_font_files(app, t.font_files)
     app.setFont(build_font(t))
     # 样式表会把 Fusion 包进 QStyleSheetStyle，objectName 不再是 fusion。
     # 重复 setStyle 会让整棵控件树再打磨一遍。
