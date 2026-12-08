@@ -377,6 +377,14 @@ QTextBrowser#psi6LogConsole, QTextEdit#psi6LogConsole {{
     border-radius: {r}px;
     padding: {t.space_sm}px;
 }}
+QTextBrowser#psi6Markdown {{
+    background: {t.color_surface};
+    border: 1px solid {t.color_border_subtle};
+    border-radius: {r}px;
+    padding: {t.space_sm}px;
+    selection-background-color: {selected};
+    selection-color: {t.color_text};
+}}
 {focus["inputs"]}
 QLineEdit:disabled, QComboBox:disabled, QSpinBox:disabled, QDoubleSpinBox:disabled,
 QPlainTextEdit:disabled, QDateEdit:disabled, QTimeEdit:disabled, QDateTimeEdit:disabled {{

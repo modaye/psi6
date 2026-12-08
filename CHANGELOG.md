@@ -25,6 +25,8 @@
 
 - **周末字色跟随主题。** Qt 给周六周日写死 `#ff0000`，现在改由 `weekdayTextFormat` 用主题的 `color_danger` 上色（样式表管不到它）。`QDateEdit` 的弹窗日历是懒创建的，首次显示时由应用级过滤器补上，换主题时已存在的日历一起重刷；应用自己设过周末格式的不覆盖。
 
+- **新增 `MarkdownView`：只读 Markdown 视图。** 解析用 Qt 自带的 CommonMark（GitHub 方言）子集：标题、列表、引用、代码、链接与图片，表格、任务列表和脚注不在范围内。导入器不读 `setDefaultStyleSheet`，正文与链接色改由 palette 提供、随主题切换；代码块与行内代码在渲染后按 token 补等宽字体和 `color_sunken` 底色。`set_base_url()` 解析相对链接与图片，外链交给系统浏览器，`#锚点` 在视图内跳转，换主题时保留滚动位置重新着色。
+
 - **`Card(elevated=True)` 的投影跟随主题。** 之前用写死的 `#1B1916`：在浅色画布上是柔和的一层，在深色画布上却比背景（`#1a1816`）更黑，浮起的卡片变成一圈硬边。现在投影色由当前画布推导（比画布暗一档），并在 `PaletteChange` / `StyleChange` 时重算。投影不再是唯一一处绕过 token 的颜色。
 
 - **`PressScaleFilter` 修掉半构造期的崩溃。** `QObject.__init__` 期间 Qt 就可能回调 `eventFilter`，那时 `_host` 还没赋值，会抛 `AttributeError`。加类级默认值兜底。`OverlayManager` 之前踩过同一个坑。
