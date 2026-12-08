@@ -10,6 +10,7 @@ import pytest
 from PySide6.QtWidgets import QApplication
 
 import psi6.theme.apply as apply_module
+import psi6.theme.fonts as fonts_module
 from psi6.theme.apply import register_font_files
 from psi6.theme.theme import Theme
 from psi6.theme.tokens import Tokens
@@ -80,7 +81,7 @@ def test_register_font_files_skips_registered_files(
         def applicationFontFamilies(_font_id: int) -> list[str]:
             return ["Brand"]
 
-    monkeypatch.setattr(apply_module, "QFontDatabase", FakeDatabase)
+    monkeypatch.setattr(fonts_module, "QFontDatabase", FakeDatabase)
     files = (str(font),)
     assert register_font_files(qapp, files) == ["Brand"]
     assert calls == [str(font)]
@@ -105,7 +106,7 @@ def test_apply_theme_registers_theme_fonts(
         def applicationFontFamilies(_font_id: int) -> list[str]:
             return ["Brand"]
 
-    monkeypatch.setattr(apply_module, "QFontDatabase", FakeDatabase)
+    monkeypatch.setattr(fonts_module, "QFontDatabase", FakeDatabase)
     qapp.setProperty("psi6LoadedFontFiles", "")
     tokens = Tokens.light().overlay({"font_files": (str(font),)})
     apply_module.apply_theme(qapp, tokens, focus_ring=False)

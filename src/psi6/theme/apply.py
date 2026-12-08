@@ -2,156 +2,57 @@
 
 from __future__ import annotations
 
-import re
-from collections.abc import Callable, Iterator
-from contextlib import suppress
-from inspect import Parameter, signature
+from PySide6.QtCore import QEvent
+from PySide6.QtGui import QColor, QPalette
+from PySide6.QtWidgets import QApplication, QStyleFactory
 
-from PySide6.QtCore import QEvent, QObject, Qt
-from PySide6.QtGui import QColor, QFocusEvent, QFont, QFontDatabase, QPalette
-from PySide6.QtWidgets import QApplication, QLayout, QPushButton, QStyleFactory, QWidget
-
-from psi6.theme.chrome import chrome_images
-from psi6.theme.colors import mix_hex
-from psi6.theme.tokens import DEFAULT_TOKENS, Tokens
-
-_FAMILY_RE = re.compile(r'"[^"]*"|\'[^\']*\'|[^,]+')
-
-# 焦点环由 App(focus_ring=...) 决定是否绘制。App 默认关闭。
-# 存成 QApplication 的 property，让逐控件重刷按钮的所有路径（restyle /
-# PaletteChange 事件过滤器）都读到同一份开关。
-_FOCUS_RING_KEY = "psi6FocusRingEnabled"
-_FUSION_KEY = "psi6FusionStyle"
-# 键盘焦点标记。QSS 把 ``:focus`` 收成 ``:focus[psi6KbdFocus="1"]``，
-# 鼠标点击不会带上这个值，环就不会铺开。画廊预览用的是属性 ``psi6State``，不走这里。
-_KBD_FOCUS_PROP = "psi6KbdFocus"
-_KBD_FOCUS_ON = "1"
-_KBD_FOCUS_OFF = "0"
-# Tab / Backtab / Shortcut / Other 算键盘。鼠标、窗口激活、弹层不算。
-# Other 覆盖程序里的 setFocus()，和浏览器的 focus-visible 一样保留环。
-_KEYBOARD_FOCUS_REASONS = frozenset(
-    {
-        Qt.FocusReason.TabFocusReason,
-        Qt.FocusReason.BacktabFocusReason,
-        Qt.FocusReason.ShortcutFocusReason,
-        Qt.FocusReason.OtherFocusReason,
-    }
+from psi6.theme.buttons import (
+    _RESOLVED_TOKENS_KEY,
+    KNOWN_KINDS,
+    LOAD_MARK_GAP,
+    LOAD_MARK_SIZE,
+    apply_psi6_button_style,
+    install_button_style_sync,
+    psi6_button_stylesheet,
+    refresh_metrics,
+    register_button_kind,
+    restyle_themed_buttons,
+    themed_button_kinds,
+    unregister_button_kind,
 )
-# 只改伪类 ``:focus``。后面已是属性、标识符或 ``:focus-within`` 这类延伸时不动。
-_FOCUS_PSEUDO = re.compile(r":focus(?![\w\[-])")
-# setStyleSheet 会同步再发 PaletteChange。正在写的按钮记在这里，避免过滤器把自己叫进去。
-_BUTTON_STYLE_DEPTH: set[int] = set()
+from psi6.theme.chrome import chrome_images
+from psi6.theme.focus import (
+    _FOCUS_RING_KEY,
+    _focus_rules,
+    _gate_focus_keyboard,
+    _sync_keyboard_focus_filter,
+    keyboard_focus_ring,
+)
+from psi6.theme.fonts import build_font, font_families, register_font_files
+from psi6.theme.tokens import DEFAULT_TOKENS, Tokens, derived_radius
 
-_FOCUS_SELECTORS: dict[str, str] = {
-    "inputs": (
-        "QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus,\n"
-        "QPlainTextEdit:focus, QTextEdit:focus, QDateEdit:focus, QTimeEdit:focus,\n"
-        'QDateTimeEdit:focus, QLineEdit[psi6State="focus"]'
-    ),
-    "buttons": 'QPushButton:focus, QPushButton[psi6State="focus"]',
-    "dropzone": "QWidget#psi6DropZone:focus",
-    "tabs": "QTabBar::tab:focus",
-    "icon_button": "QToolButton#psi6IconButton:focus",
-}
+_FUSION_KEY = "psi6FusionStyle"
 
-
-def _focus_rules(
-    t: Tokens,
-    *,
-    focus_ring: bool,
-    ring: int,
-    focus_pad: int,
-    focus_min_h: int,
-) -> dict[str, str]:
-    """生成全局 QSS 里的焦点规则片段。
-
-    开启时用 ``border`` 画品牌色焦点环，并按差值收紧 padding / min-height，
-    保证聚焦时外框尺寸不变、内容不位移。关闭时只留 ``outline: none`` 抑制 Qt
-    原生焦点框：不画环，也不改边框 / 间距 / 高度，聚焦不产生任何视觉变化。
-    选择器原样保留（含 ``psi6State`` 状态预览），所以开关只影响声明内容。
-    """
-
-    if focus_ring:
-        declarations: dict[str, str] = {
-            "inputs": (
-                f"border: {ring}px solid {t.color_focus};\n"
-                f"padding: 0 {focus_pad}px;\n"
-                f"min-height: {focus_min_h}px;\n"
-                "outline: none;"
-            ),
-            "buttons": (
-                f"border: {ring}px solid {t.color_focus};\n"
-                f"padding: 0 {focus_pad}px;\n"
-                f"min-height: {focus_min_h}px;\n"
-                "outline: none;"
-            ),
-            "dropzone": f"border: 2px solid {t.color_focus};",
-            "tabs": (
-                f"border: {ring}px solid {t.color_focus};\n"
-                f"padding: {t.space_sm}px {focus_pad}px;\n"
-                f"min-height: {focus_min_h}px;\n"
-                "outline: none;"
-            ),
-            "icon_button": f"border: {ring}px solid {t.color_focus};\noutline: none;",
-        }
-    else:
-        declarations = {key: "outline: none;" for key in _FOCUS_SELECTORS}
-    rules: dict[str, str] = {}
-    for key, selector in _FOCUS_SELECTORS.items():
-        body = "\n".join(f"    {line}" for line in declarations[key].splitlines())
-        rules[key] = f"{selector} {{\n{body}\n}}"
-    return rules
-
-
-def _gate_focus_keyboard(sheet: str) -> str:
-    """把样式表里的 ``:focus`` 收成键盘焦点。
-
-    ``psi6State="focus"`` 是属性选择器，文本里没有 ``:focus`` 伪类，预览环保持原样。
-    已经门控过的选择器不再套第二层。
-    """
-
-    return _FOCUS_PSEUDO.sub(f':focus[{_KBD_FOCUS_PROP}="{_KBD_FOCUS_ON}"]', sheet)
-
-
-def font_families(declaration: str) -> list[str]:
-    """把 ``"A", "B", sans-serif`` 拆成 Qt 用的字体族回退列表。"""
-
-    return [item.strip().strip("\"'") for item in _FAMILY_RE.findall(declaration) if item.strip()]
-
-
-def build_font(tokens: Tokens) -> QFont:
-    """由 ``font_family`` / ``font_size`` 造应用字体。``font_size`` 是像素，直接用 ``setPixelSize``。"""
-
-    font = QFont()
-    families = font_families(tokens.font_family)
-    if families:
-        font.setFamilies(families)
-    font.setPixelSize(max(1, int(tokens.font_size)))
-    return font
-
-
-_FONT_FILES_KEY = "psi6LoadedFontFiles"
-
-
-def register_font_files(app: QApplication, files: tuple[str, ...]) -> list[str]:
-    """把主题自带的字体文件登记进 ``QFontDatabase``，同一套文件只登记一次。
-
-    返回本次新登记的字体族名；文件无效时静默跳过，不影响其他字体。
-    """
-
-    if not files:
-        return []
-    key = "\n".join(files)
-    if app.property(_FONT_FILES_KEY) == key:
-        return []
-    loaded: list[str] = []
-    for path in files:
-        font_id = QFontDatabase.addApplicationFont(str(path))
-        if font_id != -1:
-            loaded.extend(QFontDatabase.applicationFontFamilies(font_id))
-    app.setProperty(_FONT_FILES_KEY, key)
-    return loaded
-
+# 这些名字原先定义在本模块；保留导出，现有 ``psi6.theme.apply`` 导入路径不变。
+__all__ = [
+    "KNOWN_KINDS",
+    "LOAD_MARK_GAP",
+    "LOAD_MARK_SIZE",
+    "apply_psi6_button_style",
+    "apply_theme",
+    "build_font",
+    "build_stylesheet",
+    "font_families",
+    "install_button_style_sync",
+    "keyboard_focus_ring",
+    "psi6_button_stylesheet",
+    "refresh_metrics",
+    "register_button_kind",
+    "register_font_files",
+    "restyle_themed_buttons",
+    "themed_button_kinds",
+    "unregister_button_kind",
+]
 
 def _arrow_css(tokens: Tokens) -> str:
     """下拉/步进箭头用着色 chevron，不要 Fusion 默认三角。"""
@@ -218,21 +119,13 @@ QAbstractSpinBox::down-arrow:disabled {{
 """
 
 
-def _derived_radius(radius: int, *, extra: int = 0, floor: int = 0) -> int:
-    """由控件半径推导局部圆角。``radius=0`` 是显式直角，不被 ``floor`` 抬起。"""
-
-    if radius <= 0:
-        return 0
-    return max(radius + extra, floor)
-
-
 def _indicator_css(tokens: Tokens, *, focus_ring: bool = True) -> str:
     """勾选框与单选框的指示器：一旦控件沾了 QSS，指示器必须全部自己画。"""
 
     t = tokens
     images = chrome_images(t)
     box = max(14, t.icon_size)
-    check_radius = _derived_radius(t.radius, extra=-2, floor=2)
+    check_radius = derived_radius(t.radius, extra=-2, floor=2)
     # 焦点环画在整行外侧，不画在指示器上。指示器边一旦从 1px 加粗，
     # 内容盒缩小，勾选图被裁；失焦后旧边像素还留在原处。
     # ``focus_ring`` 只决定整行要不要环，两种模式的指示器都只关掉原生虚线框。
@@ -333,8 +226,8 @@ def build_stylesheet(tokens: Tokens, *, focus_ring: bool = True) -> str:
     # 以下几何全部由 token 推导，不再写字面量圆角。01 §圆角规定只有三档：
     # 控件/容器用 ``radius``、复选框用 ``radius - 2``、自绘窗口用 ``window_radius``。
     # 小方标（快捷键、标签角标）也取 ``radius - 2``，圆形标记取半边宽。
-    # 半径 0 是显式直角，``_derived_radius`` 不再把局部下限套上去。
-    small_r = _derived_radius(r, extra=-2, floor=2)
+    # 半径 0 是显式直角，``derived_radius`` 不再把局部下限套上去。
+    small_r = derived_radius(r, extra=-2, floor=2)
     # 圆形标记（步骤点）的半径：边长取 ``control_height_sm``，圆角取半边。
     disc_r = max(6, t.control_height_sm // 2)
     # 菜单勾选/单选标记边长，与图标同档但不超过 14，避免撑高菜单行。
@@ -551,7 +444,7 @@ QPushButton:disabled, QPushButton[psi6State="disabled"] {{
 QWidget#psi6DropZone {{
     background: {t.color_surface};
     border: 2px dashed {t.color_border};
-    border-radius: {_derived_radius(r, extra=4, floor=8)}px;
+    border-radius: {derived_radius(r, extra=4, floor=8)}px;
 }}
 QWidget#psi6DropZone:hover, QWidget#psi6DropZone[dropHover="true"] {{
     border-color: {t.color_primary};
@@ -566,7 +459,7 @@ QWidget#psi6DropZone[pressed="true"] {{
 QWidget#psi6DropZoneIcon {{
     background: {t.color_selected};
     border: none;
-    border-radius: {_derived_radius(r, extra=2, floor=8)}px;
+    border-radius: {derived_radius(r, extra=2, floor=8)}px;
 }}
 QLabel#psi6DropZoneTitle {{
     color: {t.color_text};
@@ -616,7 +509,7 @@ QProgressBar {{
 }}
 QProgressBar::chunk {{
     background: {t.color_primary};
-    border-radius: {_derived_radius(r, extra=-1, floor=1)}px;
+    border-radius: {derived_radius(r, extra=-1, floor=1)}px;
 }}
 QTableWidget, QTableView, QTreeView, QListView {{
     border: 1px solid {t.color_border};
@@ -1112,7 +1005,7 @@ QLabel#psi6NavSection {{
 }}
 QWidget#psi6BrandMark {{
     background: {t.color_selected};
-    border-radius: {_derived_radius(r, floor=8)}px;
+    border-radius: {derived_radius(r, floor=8)}px;
 }}
 QWidget#psi6MetricIcon {{
     background: {t.color_selected};
@@ -1201,7 +1094,7 @@ QWidget#psi6GalleryHeader {{
 }}
 QWidget#psi6GalleryBrand {{
     background: {t.color_primary};
-    border-radius: {_derived_radius(r, floor=8)}px;
+    border-radius: {derived_radius(r, floor=8)}px;
 }}
 QLabel#psi6GalleryTitle {{
     font-size: {title_fs}px;
@@ -1239,7 +1132,8 @@ QLabel#psi6TileArrow {{
     color: {t.color_muted};
     font-size: {title_fs}px;
 }}
-QWidget#psi6Tile:hover QLabel#psi6TileArrow {{
+/* 箭头悬停挂在卡片写入的 psi6Hover 属性上：Qt 的后代选择器不识别祖先 :hover */
+QLabel#psi6TileArrow[psi6Hover="on"] {{
     color: {t.color_primary};
 }}
 QLabel#psi6TileTag {{
@@ -1507,609 +1401,3 @@ def _set_app_stylesheet(app: QApplication, sheet: str) -> None:
         app.setStyleSheet("")
     app.setStyleSheet(sheet)
 
-
-# ---------------------------------------------------------------------------
-# Themed buttons styled per-widget
-# ---------------------------------------------------------------------------
-# Qt's QSS engine silently drops ``QPushButton#psi6*`` ID rules that appear more
-# than a handful of top-level rules after the generic ``QPushButton`` rule in a
-# large global sheet (verified empirically: ~7-rule window, non-resettable even
-# by repeating the type selector). With 8 themed button groups (~38 top-level
-# rules) one global sheet can never satisfy that, so themed buttons are styled
-# per-widget instead. A per-widget stylesheet is parsed standalone and is immune
-# to the global cascade bug, so every themed button renders correctly.
-# 以下是内置种类；主题可用 ``register_button_kind`` 追加自己的种类。
-# 加载态圆弧的尺寸与它和文字之间的间隙。``ui.buttons._LoadMark`` 用这两个值
-# 定尺寸、算位置；这里的 QSS 用同样的和预留左侧内边距，两边一起改才能整组居中。
-LOAD_MARK_SIZE = 14
-LOAD_MARK_GAP = 6
-KNOWN_KINDS = {
-    "psi6Primary",
-    "psi6Danger",
-    "psi6Ghost",
-    "psi6Link",
-    "psi6Segment",
-    "psi6Tag",
-    "psi6CollapsibleHeader",
-    "psi6NavItem",
-}
-_RESOLVED_TOKENS_KEY = "psi6ResolvedTokens"
-_style_filter: QObject | None = None
-# 同一套 token、同一种按钮，样式串相同。换肤时几十个按钮共用一份。
-_BUTTON_SHEETS: dict[tuple[str, int, bool], str] = {}
-# 主题注册的按钮种类：名字 -> 工厂 ``(已解析 token, focus_ring) -> QSS``。
-# 注册后与内置种类一样参与逐控件套用、换肤重刷与 PaletteChange 重刷。
-_BUTTON_KIND_FACTORIES: dict[str, Callable[[Tokens, bool], str]] = {}
-
-
-def register_button_kind(kind: str, factory: Callable[[Tokens, bool], str]) -> None:
-    """登记一种主题化按钮，让主题不必改 psi6 源码就能加按钮种类。
-
-    ``factory`` 收到已解析状态的 token 与焦点环开关，返回这种按钮的
-    standalone QSS（选择器直接写 ``QPushButton`` 及其伪类/属性变体）。
-    注册后 ``apply_psi6_button_style``、``restyle_themed_buttons`` 与
-    PaletteChange 过滤器都会把它当作内置种类；``:focus`` 仍按键盘焦点门控。
-    同名重复注册会替换旧工厂并清空样式缓存，内置种类名不可覆盖。
-    """
-
-    name = str(kind or "").strip()
-    if not name:
-        raise ValueError("按钮种类名不能为空")
-    if name in KNOWN_KINDS:
-        raise ValueError(f"{name} 是内置按钮种类，不能重新登记")
-    if not callable(factory):
-        raise TypeError("factory 必须可调用")
-    _BUTTON_KIND_FACTORIES[name] = factory
-    _BUTTON_SHEETS.clear()
-
-
-def unregister_button_kind(kind: str) -> None:
-    """撤销一种主题注册的按钮种类。已刷上的控件保留当前样式，下次重刷时跳过。"""
-
-    if _BUTTON_KIND_FACTORIES.pop(str(kind), None) is not None:
-        _BUTTON_SHEETS.clear()
-
-
-def themed_button_kinds() -> set[str]:
-    """当前生效的主题化按钮种类：内置 + 主题注册。"""
-
-    return KNOWN_KINDS | set(_BUTTON_KIND_FACTORIES)
-
-
-def _is_themed_kind(kind: str) -> bool:
-    """是否主题化按钮；事件过滤器每帧都走这里，不做集合拼接。"""
-
-    return kind in KNOWN_KINDS or kind in _BUTTON_KIND_FACTORIES
-
-
-def psi6_button_stylesheet(
-    kind: str, tokens: Tokens | None = None, *, focus_ring: bool = True
-) -> str:
-    """Standalone QSS for a themed button kind, resolved to token colors.
-
-    The widget styles itself, so selectors are plain ``QPushButton`` (plus
-    attribute / pseudo-state variants). ``widget.setStyleSheet(result)`` applies
-    reliably regardless of the global sheet's cascade bug. 同一套 token 只生成一次。
-    """
-
-    resolved = (tokens or DEFAULT_TOKENS).resolve_states()
-    key = (kind, hash(resolved), focus_ring)
-    cached = _BUTTON_SHEETS.get(key)
-    if cached is not None:
-        return cached
-    sheet = _build_button_stylesheet(kind, resolved, focus_ring=focus_ring)
-    if focus_ring:
-        sheet = _gate_focus_keyboard(sheet)
-    if len(_BUTTON_SHEETS) > 64:
-        _BUTTON_SHEETS.clear()
-    _BUTTON_SHEETS[key] = sheet
-    return sheet
-
-
-def _build_button_stylesheet(kind: str, t: Tokens, *, focus_ring: bool) -> str:
-    """按一套已解析的 token 拼出这一种按钮的样式表。"""
-
-    factory = _BUTTON_KIND_FACTORIES.get(kind)
-    if factory is not None:
-        return factory(t, focus_ring)
-    r = t.radius
-    ch = t.control_height
-    ring = max(1, t.focus_ring_width)
-    primary_hover = t.color_primary_hover
-    primary_pressed = t.color_primary_pressed
-    danger_hover = t.color_danger_hover
-    danger_pressed = t.color_danger_pressed
-    pad_x = t.space_md
-    # 有边框按钮的焦点环：按差值收紧 padding 与 min-height，聚焦时外框尺寸不变
-    focus_pad = max(0, pad_x - (ring - 1))
-    focus_min_h = max(12, ch - 2 * (ring - 1))
-    # 无边框的导航和分段按钮，焦点环要按整圈边框再收一截高度。
-    focus_min_h_nb = max(12, ch - 2 * ring)
-    nav_focus_pad = max(0, t.space_sm - ring)
-    # 导航竖条与焦点环互不绑定：环宽 ``focus_ring_width``，条宽 ``nav_accent_width``。
-    # 聚焦时左边让给竖条，左右内边距各自扣掉对应宽度，文字位置不动。
-    nav_accent = max(1, t.nav_accent_width)
-    nav_pad_l = max(0, t.space_sm - nav_accent)
-    title_w = t.font_weight_title
-    # 加载态：左侧多留一个圆弧槽位。基类 QPushButton 的左右内边距都是
-    # ``space_md``，只把左侧加到「右侧 + 槽位」，文字中心正好右移半个槽位；
-    # 圆弧贴着文字左侧留有 ``LOAD_MARK_GAP``，整组就以按钮中心对称。
-    load_pad = t.space_md + LOAD_MARK_SIZE + LOAD_MARK_GAP
-    link_load_pad = t.space_sm + LOAD_MARK_SIZE + LOAD_MARK_GAP
-
-    # 焦点环开关与全局 QSS 一致：关闭时只抑制原生焦点框，聚焦不改外观与尺寸。
-    if focus_ring:
-        primary_focus = (
-            f"QPushButton:focus {{\n    border-color: {t.color_focus};\n    outline: none;\n}}"
-        )
-        danger_focus = primary_focus
-        ghost_focus = (
-            "QPushButton:focus {\n"
-            f"    border: {ring}px solid {t.color_focus};\n"
-            f"    padding: 0 {focus_pad}px;\n"
-            f"    min-height: {focus_min_h}px;\n"
-            "    outline: none;\n"
-            "}"
-        )
-        link_focus = (
-            "QPushButton:focus { border: none; text-decoration: underline; outline: none; }"
-        )
-        segment_focus = (
-            f"QPushButton:focus {{ border: {ring}px solid {t.color_focus}; "
-            f"min-height: {focus_min_h_nb}px; outline: none; }}"
-        )
-        nav_focus = (
-            'QPushButton:focus, QPushButton[psi6State="focus"] {\n'
-            f"    border: {ring}px solid {t.color_focus};\n"
-            f"    border-left-width: {nav_accent}px;\n"
-            f"    padding: 0 {nav_focus_pad}px 0 {nav_pad_l}px;\n"
-            f"    min-height: {focus_min_h_nb}px;\n"
-            "    outline: none;\n"
-            "}"
-        )
-    else:
-        neutral_focus = 'QPushButton:focus, QPushButton[psi6State="focus"] {\n    outline: none;\n}'
-        primary_focus = danger_focus = ghost_focus = neutral_focus
-        link_focus = segment_focus = nav_focus = neutral_focus
-
-    # Qt 样式表画不出「填充和环之间」的父级色缝：outline 不绘制，边框紧贴填充。
-    # 焦点环预留成透明边框，2px 父级表面缝放在 margin。缝因此在环的外侧。
-    # 聚焦只改 border-color，padding 与 min-height 不动，外框尺寸不跳。
-    disabled_edge = ring if focus_ring else 1
-    if kind == "psi6Primary":
-        frame = (
-            f"border: {ring}px solid transparent;\n    margin: 2px;"
-            if focus_ring
-            else "border: none;"
-        )
-        return f"""\
-QPushButton {{
-    background: {t.color_primary};
-    color: {t.color_on_primary};
-    {frame}
-    font-weight: {title_w};
-}}
-QPushButton:hover {{ background: {primary_hover}; color: {t.color_on_primary_hover}; }}
-QPushButton:pressed {{ background: {primary_pressed}; color: {t.color_on_primary_pressed}; }}
-QPushButton:disabled {{
-    background: {t.color_bg};
-    color: {t.color_disabled};
-    border: {disabled_edge}px solid {t.color_border_subtle};
-}}
-{primary_focus}
-QPushButton[psi6Loading="true"] {{
-    padding-left: {load_pad}px;
-}}"""
-    if kind == "psi6Danger":
-        frame = (
-            f"border: {ring}px solid transparent;\n    margin: 2px;"
-            if focus_ring
-            else "border: none;"
-        )
-        return f"""\
-QPushButton {{
-    background: {t.color_danger};
-    color: {t.color_on_danger};
-    {frame}
-    font-weight: {title_w};
-}}
-QPushButton:hover {{ background: {danger_hover}; color: {t.color_on_danger_hover}; }}
-QPushButton:pressed {{ background: {danger_pressed}; color: {t.color_on_danger_pressed}; }}
-QPushButton:disabled {{
-    background: {t.color_bg};
-    color: {t.color_disabled};
-    border: {disabled_edge}px solid {t.color_border_subtle};
-}}
-{danger_focus}
-QPushButton[psi6Loading="true"] {{
-    padding-left: {load_pad}px;
-}}"""
-    if kind == "psi6Ghost":
-        return f"""\
-QPushButton {{
-    background: {t.color_elevated};
-    border: 1px solid {t.color_border};
-    color: {t.color_text};
-}}
-QPushButton:hover {{ background: {t.color_hover}; }}
-QPushButton:pressed {{ background: {t.color_pressed}; }}
-{ghost_focus}
-QPushButton:disabled {{ color: {t.color_disabled}; background: {t.color_bg}; border-color: {t.color_border_subtle}; }}
-QPushButton[psi6Loading="true"] {{
-    padding-left: {load_pad}px;
-}}"""
-    if kind == "psi6Link":
-        return f"""\
-QPushButton {{
-    background: transparent;
-    border: none;
-    color: {t.color_primary};
-    min-height: {max(ch - 8, 20)}px;
-    padding: 0 {t.space_sm}px;
-    font-weight: {title_w};
-}}
-QPushButton:hover {{ background: transparent; border: none; color: {t.color_focus}; }}
-QPushButton:pressed {{ background: transparent; }}
-{link_focus}
-QPushButton:disabled {{ color: {t.color_disabled}; }}
-QPushButton[psi6Loading="true"] {{
-    padding-left: {link_load_pad}px;
-}}"""
-    if kind == "psi6Segment":
-        return f"""\
-QPushButton {{
-    border: none;
-    background: transparent;
-    color: {t.color_muted};
-    min-height: {ch}px;
-    border-radius: {_derived_radius(r, extra=-1, floor=1)}px;
-}}
-QPushButton:hover {{ background: {t.color_hover}; color: {t.color_text}; border: none; }}
-QPushButton:checked {{ background: {t.color_selected}; color: {t.color_text}; font-weight: {title_w}; border: none; }}
-{segment_focus}
-QPushButton:disabled {{ color: {t.color_disabled}; }}"""
-    if kind == "psi6CollapsibleHeader":
-        return f"""\
-QPushButton {{
-    text-align: left;
-    font-weight: 600;
-    background: transparent;
-    border: none;
-    padding: 4px 0;
-    color: {t.color_muted};
-}}
-QPushButton:hover {{ color: {t.color_text}; background: transparent; border: none; }}"""
-    if kind == "psi6Tag":
-        # 语气表：成功、警告、错误、信息用对应语义色作字色，填充是该色与
-        # ``color_bg`` 的弱混合（04 §展示）。不再新增 token 字段。
-        tones = {
-            "neutral": (t.color_hover, t.color_muted, t.color_control_border),
-            "info": (
-                mix_hex(t.color_info, t.color_bg, 0.88),
-                t.color_info,
-                mix_hex(t.color_info, t.color_bg, 0.72),
-            ),
-            "success": (
-                mix_hex(t.color_success, t.color_bg, 0.88),
-                t.color_success,
-                mix_hex(t.color_success, t.color_bg, 0.72),
-            ),
-            "warning": (
-                mix_hex(t.color_warning, t.color_bg, 0.88),
-                t.color_warning,
-                mix_hex(t.color_warning, t.color_bg, 0.72),
-            ),
-            "error": (
-                mix_hex(t.color_danger, t.color_bg, 0.88),
-                t.color_danger,
-                mix_hex(t.color_danger, t.color_bg, 0.72),
-            ),
-        }
-        tone_rules = "\n".join(
-            f'QPushButton[tone="{name}"] {{\n'
-            f"    background: {bg};\n"
-            f"    color: {fg};\n"
-            f"    border-color: {edge};\n"
-            f"}}"
-            for name, (bg, fg, edge) in tones.items()
-        )
-        return f"""\
-QPushButton {{
-    padding: 0 {t.space_md}px;
-    min-height: {t.control_height_sm}px;
-    max-height: {t.control_height_sm}px;
-    border-radius: {t.control_height_sm // 2}px;
-    font-size: {t.font_size_sm}px;
-    font-weight: {title_w};
-    background: transparent;
-    color: {t.color_muted};
-    border: none;
-}}
-{tone_rules}
-QPushButton:hover {{ border-color: {t.color_primary}; color: {t.color_text}; }}
-QPushButton:checked {{ background: {t.color_info}; color: {t.color_on_info}; border: none; }}
-QPushButton:disabled {{ color: {t.color_disabled}; background: {t.color_bg}; border-color: {t.color_border_subtle}; }}"""
-    if kind == "psi6NavItem":
-        # 选中项：``color_selected`` 填充 + 左侧主色竖条 + 主色图标（02 §2、D11）。
-        # 竖条宽度取 ``nav_accent_width``，不再跟着焦点环走；留空时两者同宽。
-        # 竖条占的是 ``border-left``，因此左侧内边距扣掉同样的宽度：选中前后文字
-        # 的水平位置不变，聚焦时（整圈环替换边框）也停在同一个位置。
-        return f"""\
-QPushButton {{
-    text-align: left;
-    padding: 0 {t.space_sm}px 0 {nav_pad_l}px;
-    min-height: {ch}px;
-    border: none;
-    border-left: {nav_accent}px solid transparent;
-    border-radius: {r}px;
-    background: transparent;
-    color: {t.color_sidebar_text};
-}}
-QPushButton:hover, QPushButton[psi6State="hover"] {{ background: {t.color_hover}; color: {t.color_text}; }}
-QPushButton:pressed, QPushButton[psi6State="pressed"] {{ background: {t.color_pressed}; color: {t.color_text}; }}
-QPushButton:checked, QPushButton[psi6State="selected"] {{
-    background: {t.color_selected};
-    border-left-color: {t.color_primary};
-    color: {t.color_text};
-    font-weight: {title_w};
-}}
-{nav_focus}
-/* 聚焦时整圈环替换了边框，选中的主色竖条要补回来，否则当前页在键盘操作中
-   会失去唯一的形状标记（选中填充对比侧栏底只有约 1.1）。 */
-QPushButton:checked:focus, QPushButton[psi6State="selected"]:focus {{
-    border-left-color: {t.color_primary};
-}}
-/* 竖条可以关掉：``AppShell.set_nav_accent(False)`` 把属性写成 off，
-   选中只留填充，文字位置不变。颜色始终是 color_primary，宽度取 nav_accent_width。 */
-QPushButton[psi6NavAccent="off"]:checked,
-QPushButton[psi6NavAccent="off"][psi6State="selected"],
-QPushButton[psi6NavAccent="off"]:checked:focus,
-QPushButton[psi6NavAccent="off"][psi6State="selected"]:focus {{
-    border-left-color: transparent;
-}}
-QPushButton:disabled {{ color: {t.color_disabled}; background: transparent; }}
-QPushButton[compact="true"] {{ text-align: center; padding: 0; }}
-QLabel#psi6NavLabel {{
-    color: {t.color_sidebar_text};
-    background: transparent;
-}}
-/* 选中墨色挂在标签自己的属性上，不写 ``QPushButton:checked QLabel``：
-   Qt 的后代选择器不识别祖先的伪状态，那条规则对每个导航项都成立，
-   所有标签都会被画成选中态。文字用 ``color_text`` 而不是 ``color_primary``，
-   主色留给图标与竖条（D11），浅色选中填充上的小字才保得住对比度。 */
-QLabel#psi6NavLabel[psi6Selected="on"] {{
-    color: {t.color_text};
-    font-weight: {title_w};
-}}
-QLabel#psi6NavCaption {{
-    color: {t.color_muted};
-    font-size: {t.font_size_sm}px;
-    background: transparent;
-}}
-QLabel#psi6NavBadge {{
-    background: {t.color_hover};
-    color: {t.color_muted};
-    border-radius: {_derived_radius(r, extra=-2, floor=2)}px;
-    padding: 1px {t.space_sm - 2}px;
-    font-size: {t.font_size_sm}px;
-}}
-QLabel#psi6MiniMark {{
-    background: {t.color_selected};
-    color: {t.color_primary};
-    border-radius: {_derived_radius(r, extra=-2, floor=2)}px;
-    font-weight: {title_w};
-}}"""
-    return ""
-
-
-def apply_psi6_button_style(widget, kind: str | None = None) -> None:
-    """Style ``widget`` as a themed psi6 button using the active resolved tokens."""
-
-    kind = kind or widget.objectName()
-    if not _is_themed_kind(kind):
-        return
-    app = QApplication.instance()
-    tokens = app.property(_RESOLVED_TOKENS_KEY) if app is not None else None
-    enabled = app.property(_FOCUS_RING_KEY) if app is not None else None
-    focus_ring = True if enabled is None else bool(enabled)
-    key = id(widget)
-    if key in _BUTTON_STYLE_DEPTH:
-        return
-    sheet = psi6_button_stylesheet(kind, tokens, focus_ring=focus_ring)
-    if widget.styleSheet() == sheet:
-        return
-    _BUTTON_STYLE_DEPTH.add(key)
-    try:
-        widget.setStyleSheet(sheet)
-    finally:
-        _BUTTON_STYLE_DEPTH.discard(key)
-
-
-def restyle_themed_buttons(app: QApplication) -> None:
-    """按当前 token 重刷所有主题化按钮。
-
-    主题化按钮的样式是逐控件设置的，不会随全局样式表级联更新，
-    所以换肤后必须显式重刷一遍，否则按钮会留在上一套主题的颜色上。
-    """
-
-    for widget in app.allWidgets():
-        if isinstance(widget, QPushButton) and _is_themed_kind(widget.objectName()):
-            apply_psi6_button_style(widget)
-
-
-# ---------------------------------------------------------------------------
-# Metric hooks: QSS cannot resize geometry cached at construction time
-# ---------------------------------------------------------------------------
-def _metrics_hook(target: object) -> Callable[[], None] | None:
-    """取无必填参数的 ``apply_metrics``；签名不合约定就跳过，不猜参数。"""
-
-    hook = getattr(target, "apply_metrics", None)
-    if not callable(hook):
-        return None
-    try:
-        parameters = signature(hook).parameters
-    except (TypeError, ValueError):
-        return None
-    for parameter in parameters.values():
-        if parameter.default is Parameter.empty and parameter.kind not in (
-            Parameter.VAR_POSITIONAL,
-            Parameter.VAR_KEYWORD,
-        ):
-            return None
-    return hook
-
-
-def _widget_layouts(widget: QWidget) -> Iterator[QLayout]:
-    """迭代控件的整棵布局树；自定义 ``QLayout`` 不是 widget，收不到 StyleChange。"""
-
-    pending: list[QLayout] = []
-    with suppress(Exception):
-        root = widget.layout()
-        if root is not None:
-            pending.append(root)
-    seen: set[int] = set()
-    while pending:
-        layout = pending.pop()
-        key = id(layout)
-        if key in seen:
-            continue
-        seen.add(key)
-        yield layout
-        try:
-            for index in range(layout.count()):
-                item = layout.itemAt(index)
-                if item is None:
-                    continue
-                child = item.layout()
-                if child is not None:
-                    pending.append(child)
-        except Exception:
-            # 某个布局在遍历中失效（控件已 deleteLater）不应中断其余刷新。
-            continue
-
-
-def refresh_metrics(app: QApplication) -> int:
-    """按当前 token 重算所有带 ``apply_metrics()`` 的控件与布局，返回刷新数量。
-
-    ``apply_theme`` 只重设字体、调色板和样式表：构造时把间距 / 固定宽高缓存下来的
-    组件不会因此重排，自定义 ``QLayout`` 更是连 ``StyleChange`` 都收不到。主题或
-    响应式密度切换后显式刷一遍，这些控件才有机会按新尺寸重算。
-
-    约定 ``apply_metrics`` 可无参调用；单个 hook 抛错（含 C++ 对象已销毁）只跳过它，
-    不污染 Qt 事件派发，也不影响其余控件——沿用 Toast 段错误复盘的做法。
-    """
-
-    widgets: list[QWidget] = []
-    with suppress(Exception):
-        widgets = list(app.allWidgets())
-    seen: set[int] = set()
-    refreshed = 0
-    for widget in widgets:
-        targets: list[object] = [widget, *_widget_layouts(widget)]
-        for target in targets:
-            key = id(target)
-            if key in seen:
-                continue
-            seen.add(key)
-            hook = _metrics_hook(target)
-            if hook is None:
-                continue
-            with suppress(Exception):
-                hook()
-                refreshed += 1
-    return refreshed
-
-
-class _Psi6ButtonStyleFilter(QObject):
-    """Re-apply themed button styles when the palette (theme) changes."""
-
-    def eventFilter(self, obj, event):
-        try:
-            # 只认 PaletteChange：setStyleSheet 自身也会发 StyleChange，
-            # 若一并处理就会自触发成无限递归（栈溢出崩溃）。
-            if (
-                int(event.type()) == int(QEvent.Type.PaletteChange)
-                and isinstance(obj, QPushButton)
-                and _is_themed_kind(obj.objectName())
-            ):
-                apply_psi6_button_style(obj)
-        except Exception:
-            # Never let a styling hiccup corrupt Qt's event dispatch.
-            pass
-        return False
-
-
-def install_button_style_sync(app: QApplication) -> None:
-    """Install the palette-change hook that re-styles themed buttons."""
-
-    global _style_filter
-    if _style_filter is not None:
-        return
-    _style_filter = _Psi6ButtonStyleFilter(app)
-    app.installEventFilter(_style_filter)
-
-
-def keyboard_focus_ring(widget: QWidget) -> bool:
-    """自绘控件是否该画焦点环。
-
-    应用打开了焦点环，控件正拥有焦点，并且这次焦点来自键盘
-    （``psi6KbdFocus`` 为 ``"1"``）。鼠标点上的焦点不画。
-    """
-
-    app = QApplication.instance()
-    if app is None or app.property(_FOCUS_RING_KEY) is not True:
-        return False
-    return bool(widget.hasFocus() and widget.property(_KBD_FOCUS_PROP) == _KBD_FOCUS_ON)
-
-
-class _KeyboardFocusFilter(QObject):
-    """按 ``QFocusEvent.reason()`` 给控件打 ``psi6KbdFocus``。
-
-    键盘来源（Tab、Backtab、Shortcut、Other）写 ``"1"``，鼠标、窗口激活和弹层写
-    ``"0"``。失焦清零。样式表只在 ``"1"`` 上画环，所以鼠标点选不再出环。
-    过滤器挂在 ``QApplication`` 上，能看见所有控件的焦点事件。
-    """
-
-    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
-        try:
-            if not isinstance(watched, QWidget):
-                return False
-            kind = event.type()
-            if kind == QEvent.Type.FocusIn and isinstance(event, QFocusEvent):
-                _mark_keyboard_focus(watched, event.reason() in _KEYBOARD_FOCUS_REASONS)
-            elif kind == QEvent.Type.FocusOut:
-                _mark_keyboard_focus(watched, False)
-        except RuntimeError:
-            # 控件已销毁时不要打断 Qt 的事件派发。
-            return False
-        return False
-
-
-def _mark_keyboard_focus(widget: QWidget, keyboard: bool) -> None:
-    """写入标记并重新打磨，让 QSS 立刻改用新的属性选择器。"""
-
-    value = _KBD_FOCUS_ON if keyboard else _KBD_FOCUS_OFF
-    if widget.property(_KBD_FOCUS_PROP) == value:
-        return
-    widget.setProperty(_KBD_FOCUS_PROP, value)
-    style = widget.style()
-    style.unpolish(widget)
-    style.polish(widget)
-    widget.update()
-
-
-_kbd_filter: _KeyboardFocusFilter | None = None
-
-
-def _sync_keyboard_focus_filter(app: QApplication, *, enabled: bool) -> None:
-    """``focus_ring`` 打开时安装过滤器，关掉时卸下。重复调用不叠两层。"""
-
-    global _kbd_filter
-    if enabled:
-        if _kbd_filter is None:
-            _kbd_filter = _KeyboardFocusFilter(app)
-        app.removeEventFilter(_kbd_filter)
-        app.installEventFilter(_kbd_filter)
-        return
-    if _kbd_filter is not None:
-        app.removeEventFilter(_kbd_filter)
