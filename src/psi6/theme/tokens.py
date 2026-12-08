@@ -29,7 +29,7 @@ _ON_COLOR_FIELDS = {
     "color_on_warning",
     "color_on_info",
 }
-_OPTIONAL_COLOR_FIELDS = _STATE_FIELDS | _ON_COLOR_FIELDS | {"color_control_border"}
+_OPTIONAL_COLOR_FIELDS = _STATE_FIELDS | _ON_COLOR_FIELDS | {"color_control_border", "color_on_control"}
 _HOVER_SHADE = "#ffffff"
 _PRESS_SHADE = "#10151c"
 
@@ -102,6 +102,8 @@ class Tokens:
     ``color_control_border`` 是输入框、普通按钮、勾选框等交互控件的描边。留空时等于
     ``color_border``，因此浅色、深色和只改了 ``color_border`` 的自定义主题不用再写一份。
     分隔线、卡片、对话框仍用 ``color_border``。需要把控件边和结构边分开时再写值。
+    ``color_on_control`` 是勾、减号和开关滑块的墨色，留空时等于 ``color_on_primary``；
+    按钮文字要黑、控件指示器要求白的品牌可以只覆盖这一条。
     图标：主题旁 ``icons/search.svg`` 与 ``Icon("search")`` 同名即覆盖。
     """
 
@@ -122,6 +124,7 @@ class Tokens:
     color_on_primary: str = "#ffffff"
     color_on_primary_hover: str = ""
     color_on_primary_pressed: str = ""
+    color_on_control: str = ""
     color_primary_hover: str = ""
     color_primary_pressed: str = ""
     color_danger: str = "#b23b2e"
@@ -283,6 +286,8 @@ class Tokens:
         updates["color_on_success"] = self.color_on_success or self.color_on_primary
         updates["color_on_warning"] = self.color_on_warning or self.color_on_primary
         updates["color_on_info"] = self.color_on_info or self.color_on_primary
+        if not self.color_on_control:
+            updates["color_on_control"] = self.color_on_primary
         return replace(self, **updates) if updates else self
 
 
