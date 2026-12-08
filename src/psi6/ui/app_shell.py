@@ -382,7 +382,9 @@ class Sidebar(QWidget):
         self._group.addButton(button)
         button.clicked.connect(lambda _=False, page_id=item.page_id: self._emit(page_id))
         button.toggled.connect(
-            lambda _checked, host=button, icon_name=item.icon: self._paint_nav_icon(host, icon_name)
+            lambda _checked, host=button, icon_name=item.icon: self._refresh_nav_item(
+                host, icon_name
+            )
         )
         row = QHBoxLayout(button)
         row.setContentsMargins(8, 4, 8, 4)
@@ -422,7 +424,7 @@ class Sidebar(QWidget):
         if item.caption:
             button.setMinimumHeight(48)
         self._format_nav_text(button, compact=self._compact)
-        self._paint_nav_icon(button, item.icon)
+        self._refresh_nav_item(button, item.icon)
         return button
 
     def _apply_nav_accent(self, button: QPushButton) -> None:
@@ -476,13 +478,32 @@ class Sidebar(QWidget):
         icon.setProperty("psi6IconColor", theme_color(key))
         icon.update()
 
+    def _refresh_nav_item(self, button: QPushButton, name: str) -> None:
+        """选中态变化时同步图标与标签墨色。
+
+        标签墨色写在自己的 ``psi6Selected`` 属性上：Qt 的后代选择器不识别
+        祖先的伪状态，``QPushButton:checked QLabel`` 会对所有导航项成立。
+        """
+
+        self._paint_nav_icon(button, name)
+        label = button.findChild(QLabel, "psi6NavLabel")
+        if label is None:
+            return
+        selected = "on" if button.isChecked() else "off"
+        if label.property("psi6Selected") == selected:
+            return
+        label.setProperty("psi6Selected", selected)
+        label.style().unpolish(label)
+        label.style().polish(label)
+        label.update()
+
     def refresh_icons(self) -> None:
-        """主题切换后重绘侧栏图标。"""
+        """主题切换后重绘侧栏图标与标签墨色。"""
 
         for button in (*self._buttons.values(), *self._pinned_buttons.values()):
             name = button.property("psi6IconName")
             if isinstance(name, str):
-                self._paint_nav_icon(button, name)
+                self._refresh_nav_item(button, name)
         self._toggle.refresh()
 
     def changeEvent(self, event: QEvent) -> None:  # type: ignore[override]
