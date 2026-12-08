@@ -94,6 +94,8 @@ class Tokens:
     动画只暴露时长：``motion_fast_ms`` / ``motion_ms``（毫秒，``0`` 关闭）。
     ``Theme.style`` 取 ``modern`` 或 ``compact``，只决定尺寸。``base`` 取 ``light``、``dark`` 或 ``auto``，只决定配色。
     字体只有正文（``font_family`` / ``font_size``）和等宽（``font_mono``）两族，标题只用字号和字重区分。
+    品牌字体放进 ``font_files``：``Theme`` 把相对路径按主题模块解析成绝对路径，``apply_theme``
+    登记进 ``QFontDatabase``，``font_family`` 就能按族名引用，不用预装系统字体。
     文字只有标题、正文、辅助三档。表面是窗口、面板、输入、浮层四层。
     组件级覆盖可用嵌套：``button.radius``、``title_bar.height``、``switch.width``。
     状态色留空时按基础色推导：按下比悬停对比更强，选中是主色的浅底。写值即覆盖。
@@ -166,6 +168,7 @@ class Tokens:
     switch_height: int = 24
     font_family: str = '"Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", sans-serif'
     font_mono: str = '"Cascadia Mono", "Consolas", monospace'
+    font_files: tuple[str, ...] = ()
     font_size: int = 13
     font_size_sm: int = 12
     font_size_title: int = 18
@@ -248,6 +251,8 @@ class Tokens:
                 if folder and not Path(folder).expanduser().is_dir():
                     raise ValueError(f"icon_dir 不存在：{folder}")
                 kwargs[key] = folder
+            elif key == "font_files":
+                kwargs[key] = _as_font_files(value)
             elif isinstance(current, tuple):
                 kwargs[key] = _as_icon_pairs(value)
             else:
@@ -392,3 +397,13 @@ def _as_icon_pairs(value: Any) -> tuple[tuple[str, str], ...]:
                 pairs.append((str(item[0]), str(item[1])))
         return tuple(pairs)
     return ()
+
+
+def _as_font_files(value: Any) -> tuple[str, ...]:
+    """单个路径或路径序列，统一成去空的字符串元组。"""
+
+    if isinstance(value, (str, Path)):
+        value = (value,)
+    if not isinstance(value, (list, tuple)):
+        return ()
+    return tuple(str(Path(str(item)).expanduser()) for item in value if str(item).strip())
