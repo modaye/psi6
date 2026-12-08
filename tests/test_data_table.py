@@ -354,3 +354,38 @@ def test_drop_uses_the_mime_source_row(qtbot: QtBot) -> None:
     mime.setData("application/x-psi6-row", b"0")
     assert table._model.dropMimeData(mime, Qt.DropAction.MoveAction, 3, 0, QModelIndex())
     assert [row["n"] for row in table.rows()] == ["b", "c", "a"]
+
+
+# --- 首帧列宽填充 ---
+
+
+def _section_widths(table: DataTable) -> list[int]:
+    header = table._table.horizontalHeader()
+    return [header.sectionSize(index) for index in range(header.count())]
+
+
+def test_first_layout_gives_extra_width_to_the_stretch_column(qtbot: QtBot) -> None:
+    """首帧 resizeEvent 时内部 viewport 还没拿到最终宽度；
+
+    只在事件里分一次会剩下一截空白（窗口 860 宽时曾剩 220px），
+    修复依赖延后一拍再补一次，这里锁住「显示后列宽正好填满视口」。
+    """
+
+    from PySide6.QtWidgets import QVBoxLayout, QWidget
+
+    host = QWidget()
+    qtbot.addWidget(host)
+    layout = QVBoxLayout(host)
+    layout.setContentsMargins(0, 0, 0, 0)
+    table = DataTable([TableColumn("name", "名称", stretch=True), TableColumn("size", "大小")])
+    layout.addWidget(table)
+    table.set_rows([Row(name="a.txt", size=3), Row(name="b.txt", size=8)])
+    measured = _section_widths(table)
+    host.resize(860, 280)
+    host.show()
+    qtbot.waitUntil(
+        lambda: sum(_section_widths(table)) == table._table.viewport().width(), timeout=2000
+    )
+    # 多出来的宽度只加到 stretch 列；按内容量好的列保持原宽。
+    assert _section_widths(table)[0] > measured[0]
+    assert _section_widths(table)[1] == measured[1]
