@@ -69,6 +69,9 @@ def svg_for(name: str) -> str:
 
 def _normalize_svg(markup: str) -> str:
     text = markup.strip()
+    # 官方资产常带 XML 声明；直接包进 24×24 外壳会拼成嵌套 SVG，渲染为空。
+    if text.startswith("<?xml"):
+        text = text.split("?>", 1)[-1].strip()
     if text.startswith("<svg"):
         return text
     return _SVG.format(body=text)
