@@ -195,13 +195,21 @@ QAbstractSpinBox::down-arrow:disabled {{
 """
 
 
+def _derived_radius(radius: int, *, extra: int = 0, floor: int = 0) -> int:
+    """由控件半径推导局部圆角。``radius=0`` 是显式直角，不被 ``floor`` 抬起。"""
+
+    if radius <= 0:
+        return 0
+    return max(radius + extra, floor)
+
+
 def _indicator_css(tokens: Tokens, *, focus_ring: bool = True) -> str:
     """勾选框与单选框的指示器：一旦控件沾了 QSS，指示器必须全部自己画。"""
 
     t = tokens
     images = chrome_images(t)
     box = max(14, t.icon_size)
-    check_radius = max(2, t.radius - 2)
+    check_radius = _derived_radius(t.radius, extra=-2, floor=2)
     # 焦点环画在整行外侧，不画在指示器上。指示器边一旦从 1px 加粗，
     # 内容盒缩小，勾选图被裁；失焦后旧边像素还留在原处。
     # ``focus_ring`` 只决定整行要不要环，两种模式的指示器都只关掉原生虚线框。
@@ -302,14 +310,15 @@ def build_stylesheet(tokens: Tokens, *, focus_ring: bool = True) -> str:
     # 以下几何全部由 token 推导，不再写字面量圆角。01 §圆角规定只有三档：
     # 控件/容器用 ``radius``、复选框用 ``radius - 2``、自绘窗口用 ``window_radius``。
     # 小方标（快捷键、标签角标）也取 ``radius - 2``，圆形标记取半边宽。
-    small_r = max(2, r - 2)
+    # 半径 0 是显式直角，``_derived_radius`` 不再把局部下限套上去。
+    small_r = _derived_radius(r, extra=-2, floor=2)
     # 圆形标记（步骤点）的半径：边长取 ``control_height_sm``，圆角取半边。
     disc_r = max(6, t.control_height_sm // 2)
     # 菜单勾选/单选标记边长，与图标同档但不超过 14，避免撑高菜单行。
     mark = max(10, min(t.icon_size, 14))
     # 滚动条与滑块手柄：轨道用一半高度做胶囊，手柄本身是正圆。
     bar = max(8, t.icon_size - 6)
-    groove = max(2, small_r)
+    groove = max(0, small_r)
     knob = max(10, t.icon_size - 2)
     arrows = _arrow_css(t)
     indicators = _indicator_css(t, focus_ring=focus_ring)
@@ -519,7 +528,7 @@ QPushButton:disabled, QPushButton[psi6State="disabled"] {{
 QWidget#psi6DropZone {{
     background: {t.color_surface};
     border: 2px dashed {t.color_border};
-    border-radius: {max(r + 4, 8)}px;
+    border-radius: {_derived_radius(r, extra=4, floor=8)}px;
 }}
 QWidget#psi6DropZone:hover, QWidget#psi6DropZone[dropHover="true"] {{
     border-color: {t.color_primary};
@@ -534,7 +543,7 @@ QWidget#psi6DropZone[pressed="true"] {{
 QWidget#psi6DropZoneIcon {{
     background: {t.color_selected};
     border: none;
-    border-radius: {max(r + 2, 8)}px;
+    border-radius: {_derived_radius(r, extra=2, floor=8)}px;
 }}
 QLabel#psi6DropZoneTitle {{
     color: {t.color_text};
@@ -584,7 +593,7 @@ QProgressBar {{
 }}
 QProgressBar::chunk {{
     background: {t.color_primary};
-    border-radius: {max(r - 1, 1)}px;
+    border-radius: {_derived_radius(r, extra=-1, floor=1)}px;
 }}
 QTableWidget, QTableView, QTreeView, QListView {{
     border: 1px solid {t.color_border};
@@ -1080,7 +1089,7 @@ QLabel#psi6NavSection {{
 }}
 QWidget#psi6BrandMark {{
     background: {t.color_selected};
-    border-radius: {max(r, 8)}px;
+    border-radius: {_derived_radius(r, floor=8)}px;
 }}
 QWidget#psi6MetricIcon {{
     background: {t.color_selected};
@@ -1169,7 +1178,7 @@ QWidget#psi6GalleryHeader {{
 }}
 QWidget#psi6GalleryBrand {{
     background: {t.color_primary};
-    border-radius: {max(r, 8)}px;
+    border-radius: {_derived_radius(r, floor=8)}px;
 }}
 QLabel#psi6GalleryTitle {{
     font-size: {title_fs}px;
@@ -1668,7 +1677,7 @@ QPushButton {{
     background: transparent;
     color: {t.color_muted};
     min-height: {ch}px;
-    border-radius: {max(r - 1, 1)}px;
+    border-radius: {_derived_radius(r, extra=-1, floor=1)}px;
 }}
 QPushButton:hover {{ background: {t.color_hover}; color: {t.color_text}; border: none; }}
 QPushButton:checked {{ background: {t.color_selected}; color: {t.color_text}; font-weight: {title_w}; border: none; }}
@@ -1792,14 +1801,14 @@ QLabel#psi6NavCaption {{
 QLabel#psi6NavBadge {{
     background: {t.color_hover};
     color: {t.color_muted};
-    border-radius: {max(2, r - 2)}px;
+    border-radius: {_derived_radius(r, extra=-2, floor=2)}px;
     padding: 1px {t.space_sm - 2}px;
     font-size: {t.font_size_sm}px;
 }}
 QLabel#psi6MiniMark {{
     background: {t.color_selected};
     color: {t.color_primary};
-    border-radius: {max(2, r - 2)}px;
+    border-radius: {_derived_radius(r, extra=-2, floor=2)}px;
     font-weight: {title_w};
 }}"""
     return ""
