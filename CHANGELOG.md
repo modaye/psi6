@@ -27,6 +27,8 @@
 
 - **新增 `MarkdownView`：只读 Markdown 视图。** 解析用 Qt 自带的 CommonMark（GitHub 方言）子集：标题、列表、引用、代码、链接与图片，表格、任务列表和脚注不在范围内。导入器不读 `setDefaultStyleSheet`，正文与链接色改由 palette 提供、随主题切换；代码块与行内代码在渲染后按 token 补等宽字体和 `color_sunken` 底色。`set_base_url()` 解析相对链接与图片，外链交给系统浏览器，`#锚点` 在视图内跳转，换主题时保留滚动位置重新着色。
 
+- **`DiffView` 重写为可读的补丁视图。** 逐行 `QLabel` 换成一次写入的只读 `QPlainTextEdit`：左侧旧文件、右侧新文件行号，`@@` 块头按坐标接上两侧编号；新增、删除行用成功 / 危险色文字加弱底色，块头用下沉底色；相邻的成对删增行交给 `difflib` 标出真正改动的字符段。`set_lines` 仍是 `(标记, 文本)`（新增 `@` 块头标记），上千行不再逐行建控件。`_host` / `_column` 等内部结构移除，`psi6DiffHost` 与 `psi6DiffAdd` 一类选择器随之删除。
+
 - **`Card(elevated=True)` 的投影跟随主题。** 之前用写死的 `#1B1916`：在浅色画布上是柔和的一层，在深色画布上却比背景（`#1a1816`）更黑，浮起的卡片变成一圈硬边。现在投影色由当前画布推导（比画布暗一档），并在 `PaletteChange` / `StyleChange` 时重算。投影不再是唯一一处绕过 token 的颜色。
 
 - **`PressScaleFilter` 修掉半构造期的崩溃。** `QObject.__init__` 期间 Qt 就可能回调 `eventFilter`，那时 `_host` 还没赋值，会抛 `AttributeError`。加类级默认值兜底。`OverlayManager` 之前踩过同一个坑。

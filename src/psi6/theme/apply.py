@@ -1264,28 +1264,17 @@ QLabel#psi6Kbd {{
     background: {t.color_sunken};
     color: {t.color_muted};
 }}
-QScrollArea#psi6DiffView {{
+QPlainTextEdit#psi6DiffView {{
+    font-family: {t.font_mono};
+    font-size: {t.font_size_sm}px;
     background: {t.color_surface};
     border: 1px solid {t.color_border};
     border-radius: {r}px;
+    /* 通用输入框规则带左右内边距，会把行号栏和底色从边框里推开。 */
+    padding: 0;
 }}
-QWidget#psi6DiffHost {{
+QWidget#psi6DiffGutter {{
     background: {t.color_surface};
-}}
-QLabel#psi6DiffAdd, QLabel#psi6DiffDel, QLabel#psi6DiffCtx {{
-    font-family: {t.font_mono};
-    font-size: {t.font_size_sm}px;
-    background: transparent;
-    padding: 2px 8px;
-}}
-QLabel#psi6DiffAdd {{
-    color: {t.color_success};
-}}
-QLabel#psi6DiffDel {{
-    color: {t.color_danger};
-}}
-QLabel#psi6DiffCtx {{
-    color: {t.color_text};
 }}
 QLabel#psi6StepMark {{
     border-radius: {disc_r}px;

@@ -65,8 +65,8 @@ def test_stylesheet_covers_native_widgets() -> None:
         "QTreeView",
         "psi6Toast",
         "psi6BusyOverlay",
-        "psi6DiffHost",
-        "psi6DiffView",
+        # DiffView 是单个只读文本视图，不再逐行建控件。
+        "QPlainTextEdit#psi6DiffView",
         "psi6Switch",
         "psi6SettingRow",
         "QDateTimeEdit",
