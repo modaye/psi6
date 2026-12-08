@@ -1551,6 +1551,10 @@ def _build_button_stylesheet(kind: str, t: Tokens, *, focus_ring: bool) -> str:
     # 无边框的导航和分段按钮，焦点环要按整圈边框再收一截高度。
     focus_min_h_nb = max(12, ch - 2 * ring)
     nav_focus_pad = max(0, t.space_sm - ring)
+    # 导航竖条与焦点环互不绑定：环宽 ``focus_ring_width``，条宽 ``nav_accent_width``。
+    # 聚焦时左边让给竖条，左右内边距各自扣掉对应宽度，文字位置不动。
+    nav_accent = max(1, t.nav_accent_width)
+    nav_pad_l = max(0, t.space_sm - nav_accent)
     title_w = t.font_weight_title
 
     # 焦点环开关与全局 QSS 一致：关闭时只抑制原生焦点框，聚焦不改外观与尺寸。
@@ -1577,7 +1581,8 @@ def _build_button_stylesheet(kind: str, t: Tokens, *, focus_ring: bool) -> str:
         nav_focus = (
             'QPushButton:focus, QPushButton[psi6State="focus"] {\n'
             f"    border: {ring}px solid {t.color_focus};\n"
-            f"    padding: 0 {nav_focus_pad}px;\n"
+            f"    border-left-width: {nav_accent}px;\n"
+            f"    padding: 0 {nav_focus_pad}px 0 {nav_pad_l}px;\n"
             f"    min-height: {focus_min_h_nb}px;\n"
             "    outline: none;\n"
             "}"
@@ -1745,18 +1750,17 @@ QPushButton:hover {{ border-color: {t.color_primary}; color: {t.color_text}; }}
 QPushButton:checked {{ background: {t.color_info}; color: {t.color_on_info}; border: none; }}
 QPushButton:disabled {{ color: {t.color_disabled}; background: {t.color_bg}; border-color: {t.color_border_subtle}; }}"""
     if kind == "psi6NavItem":
-        # 选中项：``color_selected`` 填充 + 左侧 2px 主色竖条 + 主色图标（02 §2、D11）。
+        # 选中项：``color_selected`` 填充 + 左侧主色竖条 + 主色图标（02 §2、D11）。
+        # 竖条宽度取 ``nav_accent_width``，不再跟着焦点环走；留空时两者同宽。
         # 竖条占的是 ``border-left``，因此左侧内边距扣掉同样的宽度：选中前后文字
         # 的水平位置不变，聚焦时（整圈环替换边框）也停在同一个位置。
-        accent = max(2, ring)
-        nav_pad_l = max(0, t.space_sm - accent)
         return f"""\
 QPushButton {{
     text-align: left;
     padding: 0 {t.space_sm}px 0 {nav_pad_l}px;
     min-height: {ch}px;
     border: none;
-    border-left: {accent}px solid transparent;
+    border-left: {nav_accent}px solid transparent;
     border-radius: {r}px;
     background: transparent;
     color: {t.color_sidebar_text};
@@ -1776,7 +1780,7 @@ QPushButton:checked:focus, QPushButton[psi6State="selected"]:focus {{
     border-left-color: {t.color_primary};
 }}
 /* 竖条可以关掉：``AppShell.set_nav_accent(False)`` 把属性写成 off，
-   选中只留填充，文字位置不变。颜色始终是 color_primary，不另开字段。 */
+   选中只留填充，文字位置不变。颜色始终是 color_primary，宽度取 nav_accent_width。 */
 QPushButton[psi6NavAccent="off"]:checked,
 QPushButton[psi6NavAccent="off"][psi6State="selected"],
 QPushButton[psi6NavAccent="off"]:checked:focus,
