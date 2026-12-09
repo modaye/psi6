@@ -190,13 +190,23 @@ class KitWindow(DesktopWindow):
 
     def _page_buttons(self) -> QWidget:
         header = PageHeader(
-            "按钮", hint="主按钮实心，次按钮描边，危险按钮用危险色，文字按钮无边框。", icon="check"
+            "按钮",
+            hint="主按钮实心，Ghost 浅底 / Outline 空心，危险按钮用危险色，Link / Text 无边框。",
+            icon="check",
         )
         bar = ActionBar()
         bar.add_left(primary_button("开始"))
         bar.add_left(ghost_button("取消"))
+        outline = QPushButton("描边")
+        outline.setObjectName("psi6Outline")
+        apply_psi6_button_style(outline)
+        bar.add_left(outline)
         bar.add_left(danger_button("删除"))
         bar.add_left(text_button("详情"))
+        body_text = QPushButton("正文语气")
+        body_text.setObjectName("psi6Text")
+        apply_psi6_button_style(body_text)
+        bar.add_left(body_text)
         bar.add_right(IconButton("search", label="搜索"))
         body = QWidget()
         column = QVBoxLayout(body)

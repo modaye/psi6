@@ -58,6 +58,23 @@ def test_four_combinations_restyle_live_widgets(qtbot: QtBot, tmp_path: Path) ->
         assert "QTabBar::tab:disabled" in css
 
 
+def test_tabs_use_underline_indicator() -> None:
+    """页签只有底部指示条：不再有分隔线，选中也不铺底色。"""
+
+    from psi6.theme.apply import build_stylesheet
+
+    tokens = Tokens.light().resolve_states()
+    css = build_stylesheet(tokens)
+    tab = css.split("QTabBar::tab {", 1)[1].split("}", 1)[0]
+    assert "border: none" in tab
+    assert "border-bottom: 2px solid transparent" in tab
+    selected = css.split("QTabBar::tab:selected", 1)[1].split("}", 1)[0]
+    assert f"border-bottom: 2px solid {tokens.color_primary}" in selected
+    assert tokens.color_selected not in selected
+    pane = css.split("QTabWidget::pane {", 1)[1].split("}", 1)[0]
+    assert "top:" not in pane
+
+
 def test_tab_skips_disabled_and_space_activates_button(qtbot: QtBot, tmp_path: Path) -> None:
     App("psi6-keys", theme="light", config_root=tmp_path)
     window = QWidget()

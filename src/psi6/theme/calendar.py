@@ -44,10 +44,12 @@ class _CalendarFilter(QObject):
     """弹窗日历经 Show / Polish 时才出现，用应用级过滤器补样式。"""
 
     def eventFilter(self, obj: QObject, event: QEvent) -> bool:
+        # 热路径：绝大多数事件落在非日历上，先做最便宜的 isinstance，
+        # 再去取 event.type()（每次都会新建一个 Python 枚举，别提前付这笔钱）。
         if (
             _weekend_color
-            and event.type() in (QEvent.Type.Polish, QEvent.Type.Show, QEvent.Type.ShowToParent)
             and isinstance(obj, QCalendarWidget)
+            and event.type() in (QEvent.Type.Polish, QEvent.Type.Show, QEvent.Type.ShowToParent)
         ):
             style_calendar_weekends(obj, _weekend_color)
         return False
