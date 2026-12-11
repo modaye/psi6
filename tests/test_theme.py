@@ -316,12 +316,11 @@ def test_app_tokens_include_resolved_states(qtbot: QtBot, tmp_path: Path) -> Non
 
 
 def test_theme_switch_restyles_themed_buttons(qtbot: QtBot, tmp_path: Path) -> None:
-    """运行时换主题必须重刷主题化按钮。
+    """运行时换主题必须让主题按钮换色。
 
-    主题化按钮是逐控件设置样式表的（不随全局样式表级联），所以换肤后
-    必须按新 token 重新写一次。曾经的三个坑叠加，导致深色主题下按钮仍用
-    浅色主题的色值：``QPushButton`` 未导入使 isinstance 抛 NameError 被吞、
-    token 写在 ``setPalette`` 之后使过滤器读到旧值、子控件收不到重刷。
+    主题按钮的规则在全局表里以 ``QPushButton#<kind>`` 出现，换肤只需换一次全局表；
+    逐控件表必须保持为空——控件级样式表会压过全局 ID 规则。曾经的坑是 token
+    写在 ``setPalette`` 之后，过滤器读到旧值；现在换肤不再依赖逐控件重刷。
     """
 
     from PySide6.QtWidgets import QVBoxLayout, QWidget
@@ -337,28 +336,30 @@ def test_theme_switch_restyles_themed_buttons(qtbot: QtBot, tmp_path: Path) -> N
     host.show()
     qtbot.wait(10)
 
-    light_css = [button.styleSheet() for button in buttons]
+    light_css = app.qt_app.styleSheet()
     app.set_theme("dark")
     qtbot.wait(10)
-    dark_css = [button.styleSheet() for button in buttons]
+    dark_css = app.qt_app.styleSheet()
 
-    assert light_css != dark_css, "换主题后主题化按钮的样式表必须更新"
+    assert light_css != dark_css, "换主题后全局样式表必须更新"
+    assert all(button.styleSheet() == "" for button in buttons)
     tokens = app.tokens
     expected = {
         "psi6Primary": tokens.color_primary,
         "psi6Ghost": tokens.color_control_border,
         "psi6Danger": tokens.color_danger,
     }
-    for button, css in zip(buttons, dark_css, strict=True):
-        assert expected[button.objectName()] in css, (
-            f"{button.objectName()} 应使用深色主题色 {expected[button.objectName()]}"
-        )
+    for button in buttons:
+        kind = button.objectName()
+        block = dark_css.split(f"QPushButton#{kind} {{", 1)[1].split("}", 1)[0]
+        assert expected[kind] in block, f"{kind} 应使用深色主题色 {expected[kind]}"
     # 幽灵按钮的文字也要换成深色主题的浅色，否则深底上读不出来
-    assert tokens.color_text in dark_css[1]
+    ghost_block = dark_css.split("QPushButton#psi6Ghost {", 1)[1].split("}", 1)[0]
+    assert tokens.color_text in ghost_block
 
 
 def test_many_themed_buttons_restyle_without_reentry(qtbot: QtBot, tmp_path: Path) -> None:
-    """一棵控件树上的主题按钮换肤时，每个按钮只写一次样式。"""
+    """一棵控件树上的主题按钮换肤时，全局表只换一次，按钮不再逐个写表。"""
 
     from PySide6.QtWidgets import QVBoxLayout, QWidget
 
@@ -377,8 +378,8 @@ def test_many_themed_buttons_restyle_without_reentry(qtbot: QtBot, tmp_path: Pat
     elapsed = time.perf_counter() - started
     assert elapsed < 1.5
     color = app.tokens.color_primary
-    assert color in buttons[0].styleSheet()
-    assert color in buttons[-1].styleSheet()
+    assert color in app.qt_app.styleSheet()
+    assert all(button.styleSheet() == "" for button in buttons)
 
 
 def test_tokens_overlay_rejects_unknown_keys() -> None:
@@ -440,8 +441,8 @@ def test_focus_ring_does_not_shift_content() -> None:
 
     from psi6.theme.apply import psi6_button_stylesheet
 
-    # 全局：有边框按钮、输入框、页签用同一套补偿（在全局样式表内）
-    for sel in ("QPushButton:focus", "QLineEdit:focus", "QTabBar::tab:focus"):
+    # 全局：有边框按钮、输入框用整圈环；页签是无边框指示条，聚焦加粗下划线。
+    for sel in ("QPushButton:focus", "QLineEdit:focus"):
         block = css.split(sel, 1)[1].split("{", 1)[1].split("}", 1)[0]
         assert f"border: {ring}px solid" in block, (sel, "border width")
 
@@ -453,8 +454,9 @@ def test_focus_ring_does_not_shift_content() -> None:
     assert f"padding: 0 {focus_pad}px" in inputs, ("inputs", "pad")
     assert f"min-height: {focus_min_h}px" in inputs, ("inputs", "min-h")
     tab = css.split("QTabBar::tab:focus", 1)[1].split("{", 1)[1].split("}", 1)[0]
-    assert f"padding: {space_sm}px {focus_pad}px" in tab, ("tab", "pad")
-    assert f"min-height: {focus_min_h}px" in tab, ("tab", "min-h")
+    assert f"border-bottom: {ring}px solid" in tab, ("tab", "indicator")
+    assert light.color_focus in tab, ("tab", "focus color")
+    assert "padding:" not in tab, ("tab", "no geometry shift")
 
     # 主题按钮：per-widget 样式表，选择器是普通 QPushButton
     ghost_focus = (

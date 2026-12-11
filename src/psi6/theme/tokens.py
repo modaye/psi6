@@ -29,10 +29,14 @@ _ON_COLOR_FIELDS = {
     "color_on_warning",
     "color_on_info",
 }
-_OPTIONAL_COLOR_FIELDS = _STATE_FIELDS | _ON_COLOR_FIELDS | {
-    "color_control_border",
-    "color_on_control",
-}
+_OPTIONAL_COLOR_FIELDS = (
+    _STATE_FIELDS
+    | _ON_COLOR_FIELDS
+    | {
+        "color_control_border",
+        "color_on_control",
+    }
+)
 _HOVER_SHADE = "#ffffff"
 _PRESS_SHADE = "#10151c"
 
@@ -41,6 +45,9 @@ _NESTED_FIELDS: dict[str, dict[str, str]] = {
     "title_bar": {"height": "title_bar_height"},
     "switch": {"width": "switch_width", "height": "switch_height"},
 }
+# ``Tokens`` 是 frozen 且可哈希，推导结果按值缓存：建树时上百次 ``resolve_states``
+# 不再重复算混色。颜色只由字段值决定，缓存不会过期。
+_RESOLVED_CACHE: dict[Tokens, Tokens] = {}
 
 # ``modern`` 预设的字段集合：取值直接取 ``Tokens`` 的字段默认值（见类后的
 # ``_MODERN_METRICS``），不再维护第二份度量表。``compact`` 才是独立的一套。
@@ -274,6 +281,9 @@ class Tokens:
     def resolve_states(self) -> Tokens:
         """补齐空的状态色与竖条宽度，并把空的控件描边收成 ``color_border``。显式值保留。"""
 
+        cached = _RESOLVED_CACHE.get(self)
+        if cached is not None:
+            return cached
         updates: dict[str, Any] = {}
         if not self.color_pressed:
             updates["color_pressed"] = mix_hex(self.color_hover, self.color_text, 0.12)
@@ -295,9 +305,7 @@ class Tokens:
         updates["color_on_danger_hover"] = self.color_on_danger_hover or on_danger
         updates["color_on_danger_pressed"] = self.color_on_danger_pressed or on_danger
         updates["color_on_primary_hover"] = self.color_on_primary_hover or self.color_on_primary
-        updates["color_on_primary_pressed"] = (
-            self.color_on_primary_pressed or self.color_on_primary
-        )
+        updates["color_on_primary_pressed"] = self.color_on_primary_pressed or self.color_on_primary
         updates["color_on_success"] = self.color_on_success or self.color_on_primary
         updates["color_on_warning"] = self.color_on_warning or self.color_on_primary
         updates["color_on_info"] = self.color_on_info or self.color_on_primary
@@ -305,7 +313,11 @@ class Tokens:
             updates["color_on_control"] = self.color_on_primary
         if not self.nav_accent_width:
             updates["nav_accent_width"] = max(2, self.focus_ring_width)
-        return replace(self, **updates) if updates else self
+        resolved = replace(self, **updates) if updates else self
+        if len(_RESOLVED_CACHE) > 64:
+            _RESOLVED_CACHE.clear()
+        _RESOLVED_CACHE[self] = resolved
+        return resolved
 
 
 # ``modern`` 预设 == ``Tokens`` 的字段默认值。改默认值，modern 跟着变。

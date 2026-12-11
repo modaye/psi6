@@ -78,12 +78,9 @@ def _focus_rules(
                 "outline: none;"
             ),
             "dropzone": f"border: 2px solid {t.color_focus};",
-            "tabs": (
-                f"border: {ring}px solid {t.color_focus};\n"
-                f"padding: {t.space_sm}px {focus_pad}px;\n"
-                f"min-height: {focus_min_h}px;\n"
-                "outline: none;"
-            ),
+            # 页签本身就是一个下划线指示条，聚焦也只加粗下划线（焦点色），
+            # 不套整圈环：无边框页签上画方框会把条变成盒子。
+            "tabs": (f"border-bottom: {ring}px solid {t.color_focus};\noutline: none;"),
             "icon_button": f"border: {ring}px solid {t.color_focus};\noutline: none;",
         }
     else:

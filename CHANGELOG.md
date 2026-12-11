@@ -10,6 +10,12 @@
 - **品牌标记不再只能是注册图标。** `AppShell.set_brand` / `Sidebar.set_brand` 的 `icon` 参数接受 `QPixmap`、`QIcon` 或 SVG / 位图文件路径：图形按原样显示、等比缩进 24px 槽位，不跟 token 换色；继续传注册名时行为不变。
 - **图标 SVG 不再假设 `width="24"`。** 根标签宽高按逻辑尺寸重写（缺失就补上，`viewBox` 与固定色原样保留），`Icon` 出图按 viewBox 等比缩放、非方形留透明边，不再被拉变形。`currentColor` 仍跟 token，`stroke-width` 不受影响。
 - **主题可以注册自己的按钮种类。** 以前加一种主题化按钮必须改 `theme/apply.py` 里的 `KNOWN_KINDS` 和 `if kind == ...` 链。现在 `register_button_kind(name, factory)` 登记工厂，`factory(tokens, focus_ring)` 返回该种类的 standalone QSS；注册后 `apply_psi6_button_style`、换肤重刷与 `PaletteChange` 过滤器都按内置种类处理，`:focus` 仍按键盘焦点门控。同名重复注册替换旧工厂并清空样式缓存，内置种类名受保护，`unregister_button_kind` 可以撤销。
+
+- **主题化控件不再逐个写样式表，主题切换提速 3–10 倍。** 之前每个主题按钮在构造、换肤与 `PaletteChange` 时各写一次 per-widget 样式表（上百个按钮就是上百次 `setStyleSheet`），`build_stylesheet` 每次换肤都要重拼并重写 SVG 临时文件。现在按钮规则以 `QPushButton#<kind>` 收进全局样式表，控件级表保持为空；`build_stylesheet` 按「解析后 token + 焦点环开关 + 按钮种类修订号」缓存，`resolve_states` 的推导结果按 `Tokens` 值缓存；字重改由应用字体（`QFont.setWeight`）携带，去掉通用 `QWidget` 字体规则；同主题重入时不再给整棵树派 `FontChange`。424 个控件的仪表盘：建树 183–377ms → 62ms，`apply_theme` 128–436ms → 21–71ms。
+
+- **新增通用 `psi6Outline` / `psi6Text` 两档按钮种类。** 之前次要按钮只有 Ghost（elevated 填充，给工具栏）、文字动作只有 Link（默认主色，给导航）。`psi6Outline` 是画布上的空心描边按钮：透明底 + `color_control_border` 1px 边，悬停 / 按下才补底色；`psi6Text` 是正文语气的文字按钮：默认 `color_text`，悬停才转 `color_primary`。两档全由 token 驱动，不写品牌色，品牌主题可在自己的工厂里叠加品牌色。
+
+- **页签改成底部指示条。** 之前的 `QTabBar::tab` 是四面 1px 边框的方框页签，每个页签都带竖分隔线，选中铺 `color_selected` 底色。现在整条不打分隔线：页签透明、无边框，悬停只提亮文字，选中用主色 2px 下划线 + 标题字重；`QTabWidget::pane` 的 1px 边与下划线上下相邻，自然形成分隔。键盘焦点改为焦点色下划线（无边框页签上不再套整圈方框），禁用态与 `psi6State="selected"` 预览语义不变。
 - **加载态圆弧与文字整组居中。** 之前圆弧固定在 `x=10`，文字只靠加载态的 `padding-left` 右移，按钮稍宽两者就离得很远，整组也偏离中线。现在加载态的左侧内边距按「右侧基础内边距 + 圆弧槽位」算，`_LoadMark` 量出文字宽度并把圆弧放在文字左侧一个槽位处，圆弧与文字作为一组绕按钮中线对称；圆弧尺寸与间隙由 `theme.apply` 的 `LOAD_MARK_SIZE` / `LOAD_MARK_GAP` 统一，QSS 与绘制不再各写一套。
 - **导航标签的选中墨色不再漏给每一项。** Qt 的后代选择器不识别祖先的 `:checked`，原来的 `QPushButton:checked QLabel#psi6NavLabel` 对每个导航项都成立，所有标签都被画成主色加粗。标签改为按自身的 `psi6Selected` 属性着色：未选中 `color_sidebar_text`，选中 `color_text` 加标题字重；主色只留给图标和竖条（D11），浅色选中填充上的小字不再有对比度问题。
 

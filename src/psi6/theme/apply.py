@@ -11,13 +11,17 @@ from psi6.theme.buttons import (
     KNOWN_KINDS,
     LOAD_MARK_GAP,
     LOAD_MARK_SIZE,
+    _sync_button_style_sync,
     apply_psi6_button_style,
+    button_kind_revision,
     install_button_style_sync,
+    mark_themed_rules_covered,
     psi6_button_stylesheet,
     refresh_metrics,
     register_button_kind,
     restyle_themed_buttons,
     themed_button_kinds,
+    themed_button_rules,
     unregister_button_kind,
 )
 from psi6.theme.calendar import apply_calendar_theme
@@ -52,8 +56,12 @@ __all__ = [
     "register_font_files",
     "restyle_themed_buttons",
     "themed_button_kinds",
+    "themed_button_rules",
     "unregister_button_kind",
 ]
+# 已解析 token + 焦点环 + 按钮种类集合决定全局 QSS；同一组合只拼一次。
+# 首次调用要写 SVG 临时文件（约 60ms），换肤时直接命中，只付 setStyleSheet 的钱。
+_SHEET_CACHE: dict[tuple[Tokens, bool, int], str] = {}
 
 
 def _arrow_css(tokens: Tokens) -> str:
@@ -202,10 +210,14 @@ def build_stylesheet(tokens: Tokens, *, focus_ring: bool = True) -> str:
     ``focus_ring=False`` 时不画焦点环，只抑制 Qt 原生焦点框，选择器保持 ``:focus``。
     ``True`` 时环仍在，但 ``:focus`` 会收成 ``:focus[psi6KbdFocus="1"]``，只有键盘
     焦点才画。``psi6State="focus"`` 不受影响。这个函数默认仍是 ``True``。
-    ``App`` 默认关掉。
+    ``App`` 默认关掉。同一套 token / 开关 / 按钮种类只拼一次，结果缓存。
     """
 
     t = tokens.resolve_states()
+    key = (t, focus_ring, button_kind_revision())
+    cached = _SHEET_CACHE.get(key)
+    if cached is not None:
+        return cached
     r = t.radius
     br = t.button_radius if t.button_radius > 0 else t.radius
     wr = t.window_radius
@@ -240,6 +252,7 @@ def build_stylesheet(tokens: Tokens, *, focus_ring: bool = True) -> str:
     knob = max(10, t.icon_size - 2)
     arrows = _arrow_css(t)
     indicators = _indicator_css(t, focus_ring=focus_ring)
+    button_rules = themed_button_rules(t, focus_ring=focus_ring)
     # 勾选框 / 单选框的环包住「指示器 + 标签」整行，边宽始终预留，
     # 聚焦只改颜色，外框不跳。指示器自己的边保持 1px。
     if focus_ring:
@@ -295,12 +308,8 @@ QCheckBox:focus, QRadioButton:focus {{
         focus_min_h=focus_min_h,
     )
     sheet = f"""
-QWidget {{
-    font-family: {t.font_family};
-    font-size: {t.font_size}px;
-    font-weight: {body_w};
-    color: {t.color_text};
-}}
+/* 字体（族 / 字号 / 字重）不写通用 ``QWidget`` 规则：它已经在应用 ``QFont``
+   里，QSS 再写一遍只会给每个控件多一层字体解析。颜色同理，走调色板。 */
 QMainWindow {{
     background: {t.color_bg};
 }}
@@ -446,11 +455,7 @@ QPushButton:disabled, QPushButton[psi6State="disabled"] {{
     border: 1px solid {t.color_border_subtle};
 }}
 {focus["buttons"]}
-/* Themed buttons (Primary/Danger/Ghost/Link/Segment/Tag/CollapsibleHeader/NavItem)
-   are styled per-widget via psi6.ui helpers (apply_psi6_button_style), not here:
-   Qt's QSS engine silently drops QPushButton#psi6* rules that fall more than a few
-   top-level rules after the generic QPushButton rule in a large sheet, so a single
-   global sheet can never cover all eight groups. See apply_psi6_button_style. */
+{button_rules}
 QWidget#psi6DropZone {{
     background: {t.color_surface};
     border: 2px dashed {t.color_border};
@@ -682,34 +687,40 @@ QWidget#psi6Toast[tone="error"] {{
 QWidget#psi6Toast[tone="info"] {{
     border-color: {t.color_info};
 }}
+/* 页签走底部指示条：整条不打分隔线，悬停只提亮文字，选中用主色下划线 + 标题字重。
+   面板的 1px 边框与指示条上下两行，合起来就是页签与内容之间的分隔。 */
 QTabWidget::pane {{
     border: 1px solid {t.color_border};
     border-radius: {r}px;
     background: {t.color_surface};
-    top: -1px;
+}}
+QTabBar {{
+    background: transparent;
 }}
 QTabBar::tab {{
-    background: {t.color_bg};
-    border: 1px solid {t.color_border};
-    border-bottom: none;
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
     padding: {t.space_sm}px {pad_x}px;
     min-height: {ch}px;
-    margin-right: 2px;
+    margin-right: {t.space_sm}px;
     color: {t.color_muted};
-}}
-QTabBar::tab:selected, QTabBar::tab[psi6State="selected"] {{
-    background: {selected};
-    color: {t.color_text};
-    font-weight: {title_w};
 }}
 QTabBar::tab:hover {{
     color: {t.color_text};
-    background: {t.color_hover};
+    background: transparent;
+    border-bottom-color: {t.color_border};
+}}
+QTabBar::tab:selected, QTabBar::tab[psi6State="selected"] {{
+    background: transparent;
+    color: {t.color_text};
+    border-bottom: 2px solid {t.color_primary};
+    font-weight: {title_w};
 }}
 {focus["tabs"]}
 QTabBar::tab:disabled {{
     color: {t.color_disabled};
-    background: {t.color_bg};
+    background: transparent;
 }}
 /* 关闭按钮：只要 QSS 写了 background / border / image，Qt 就不再画自带的叉号，
    所以图形自己提供；悬停用危险色提示这是「关掉」而不是普通图标。 */
@@ -1315,7 +1326,10 @@ QLabel#psi6SettingTitle {{
 }}
 """
     if focus_ring:
-        return _gate_focus_keyboard(sheet)
+        sheet = _gate_focus_keyboard(sheet)
+    if len(_SHEET_CACHE) > 8:
+        _SHEET_CACHE.clear()
+    _SHEET_CACHE[key] = sheet
     return sheet
 
 
@@ -1341,7 +1355,9 @@ def apply_theme(
     publish_tokens(app, t)
     apply_theme_icons(icon_dir=t.icon_dir, icons=t.icons)
     register_font_files(app, t.font_files)
-    app.setFont(build_font(t))
+    font = build_font(t)
+    font_changed = app.font() != font
+    app.setFont(font)
     # 样式表会把 Fusion 包进 QStyleSheetStyle，objectName 不再是 fusion。
     # 重复 setStyle 会让整棵控件树再打磨一遍。
     if not app.property(_FUSION_KEY):
@@ -1370,23 +1386,29 @@ def apply_theme(
     palette.setColor(
         QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, QColor(t.color_disabled)
     )
-    # 主题化按钮是逐控件设置样式表的（见 KNOWN_KINDS 注释），
-    # 它们的样式表由 apply_psi6_button_style 依据这份 token 生成，
-    # 所以 token 必须在 setPalette 之前写入：setPalette 会立刻派发 PaletteChange，
-    # 过滤器读到旧 token 就会把按钮刷成上一套主题的颜色。
+    # 主题化按钮的规则就在全局表里（``QPushButton#<kind>``），换肤不需要逐个重刷；
+    # 只在全局表没盖到的种类上才装 PaletteChange 兑底监听。
     app.setProperty(_RESOLVED_TOKENS_KEY, t)
-    install_button_style_sync(app)
+    covered = frozenset(themed_button_kinds())
+    mark_themed_rules_covered(app, covered)
+    _sync_button_style_sync(app, covered)
     app.setPalette(palette)
-    _set_app_stylesheet(app, build_stylesheet(t, focus_ring=focus_ring))
+    sheet = build_stylesheet(t, focus_ring=focus_ring)
+    sheet_changed = app.styleSheet() != sheet
+    _set_app_stylesheet(app, sheet)
     # 日历的周末字色不走样式表（weekdayTextFormat），换主题时一起换。
     apply_calendar_theme(app, t)
     # 先清空再写入时，Qt 只发 StyleChange，不发 FontChange / PaletteChange：
     # 未显示的控件不会重新打磨字体，用 token 名写的控件样式也不会跟着换色。
-    # 这里显式补一遍，合计十几毫秒。
-    app.setFont(build_font(t))
-    for widget in app.allWidgets():
-        widget.ensurePolished()
-        app.sendEvent(widget, QEvent(QEvent.Type.FontChange))
+    # 全局表不再用通用 ``QWidget`` 规则写字体，所以还要把新字体落到每个控件上：
+    # 旧样式表曾给控件落的字体缓存不会自己跟应用字体走。
+    # 表与字体都没变（同主题重入）时整段跳过，不给整棵树白白派一遍事件。
+    if sheet_changed or font_changed:
+        app.setFont(font)
+        for widget in app.allWidgets():
+            widget.setFont(font)
+            widget.ensurePolished()
+            app.sendEvent(widget, QEvent(QEvent.Type.FontChange))
     restyle_themed_buttons(app)
     refresh_metrics(app)
     for widget in app.topLevelWidgets():
@@ -1408,4 +1430,3 @@ def _set_app_stylesheet(app: QApplication, sheet: str) -> None:
     if app.styleSheet():
         app.setStyleSheet("")
     app.setStyleSheet(sheet)
-

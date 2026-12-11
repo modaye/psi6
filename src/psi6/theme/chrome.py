@@ -23,6 +23,9 @@ SEARCH_PREFIX = "psi6icon"
 _CACHE_MAX_AGE = 30 * 24 * 60 * 60
 _pruned = False
 _IMAGES: dict[tuple[int, int], dict[str, str]] = {}
+# 本进程写过的文件：路径 -> (内容, 大小, mtime)。同一主题重复建表不再 read_text；
+# 记录大小与 mtime，外部（另一个进程、清理任务）改过或删过文件时能发现并重写。
+_WRITTEN: dict[Path, tuple[str, int, int]] = {}
 # 只改根 ``<svg>`` 的 width/height，不碰 ``stroke-width`` 这类以 -width 结尾的属性。
 _ROOT_SVG = re.compile(r"<svg\b(?P<attrs>[^>]*)>", re.IGNORECASE)
 _SIZE_ATTR = re.compile(r"(?<![\w-])(?:width|height)\s*=\s*(?:\"[^\"]*\"|'[^']*')", re.IGNORECASE)
@@ -76,6 +79,31 @@ def _color_slug(color: str) -> str:
     return "c" + hashlib.sha1(text.encode("utf-8")).hexdigest()[:8]
 
 
+def _ensure_svg(path: Path, markup: str) -> None:
+    """按内容写 SVG：本进程写过且文件未被动过就跳过，否则读一次比对再写。"""
+
+    stamp = _WRITTEN.get(path)
+    if stamp is not None and stamp[0] == markup:
+        try:
+            stat = path.stat()
+        except OSError:
+            stat = None
+        if stat is not None and (stat.st_size, stat.st_mtime_ns) == (stamp[1], stamp[2]):
+            return
+    try:
+        same = path.read_text(encoding="utf-8") == markup
+    except OSError:
+        same = False
+    if not same:
+        path.write_text(markup, encoding="utf-8")
+    try:
+        stat = path.stat()
+    except OSError:
+        _WRITTEN.pop(path, None)
+        return
+    _WRITTEN[path] = (markup, stat.st_size, stat.st_mtime_ns)
+
+
 def qss_icon_ref(name: str, *, color: str, size: int) -> str:
     """着色后写成逻辑尺寸的 SVG，返回 ``psi6icon:file.svg`` 这种 QSS 前缀路径。"""
 
@@ -90,9 +118,7 @@ def qss_icon_ref(name: str, *, color: str, size: int) -> str:
     path = folder / f"{stem}.svg"
     markup = svg_for(name).replace("currentColor", color)
     markup = _resize_root_svg(markup, extent)
-    # 同一主题反复套用时不重写临时文件，减少磁盘抖动。
-    if not path.is_file() or path.read_text(encoding="utf-8") != markup:
-        path.write_text(markup, encoding="utf-8")
+    _ensure_svg(path, markup)
     return f"{SEARCH_PREFIX}:{path.name}"
 
 
@@ -106,8 +132,7 @@ def qss_svg_ref(stem: str, markup: str) -> str:
     folder = cache_dir()
     QDir.setSearchPaths(SEARCH_PREFIX, [str(folder.resolve())])
     path = folder / f"{stem}.svg"
-    if not path.is_file() or path.read_text(encoding="utf-8") != markup:
-        path.write_text(markup, encoding="utf-8")
+    _ensure_svg(path, markup)
     return f"{SEARCH_PREFIX}:{path.name}"
 
 

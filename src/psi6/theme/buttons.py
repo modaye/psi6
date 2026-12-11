@@ -1,18 +1,18 @@
-"""主题化按钮：逐控件 QSS、种类注册表、换肤重刷与度量刷新。
+"""主题化按钮：全局 ID 选择器 QSS、种类注册表、换肤重刷与度量刷新。
 
-Qt 的 QSS 引擎在大型全局样式表里会用约 7 条顶层规则的窗口静默丢弃落在通用
-``QPushButton`` 之后过远的 ``QPushButton#psi6*`` 规则（见下方注释），八组按钮
-规则装不进一个全局表。因此主题按钮改为按控件 ``setStyleSheet``，独立解析，
-不受全局层叠缺陷影响；主题切换由 ``PaletteChange`` 过滤器重新套用。
+主题按钮的规则装进全局样式表，选择器收窄为 ``QPushButton#<kind>``。换肤只需换一次
+全局表，按钮构造时不再逐控件 ``setStyleSheet``（实测建树快约 4 倍；逐控件表还会
+压过全局 ID 规则，必须保持清空）。全局表覆盖不到的场合——没调 ``apply_theme`` 的
+宿主、主题在表写完之后才 ``register_button_kind`` 的种类——退回逐控件套用。
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from contextlib import suppress
 from inspect import Parameter, signature
 
-from PySide6.QtCore import QEvent, QObject
+from PySide6.QtCore import QCoreApplication, QEvent, QObject
 from PySide6.QtWidgets import QApplication, QLayout, QPushButton, QWidget
 
 from psi6.theme.colors import mix_hex
@@ -24,15 +24,14 @@ _BUTTON_STYLE_DEPTH: set[int] = set()
 
 
 # ---------------------------------------------------------------------------
-# Themed buttons styled per-widget
+# Themed buttons join the global sheet as ID rules
 # ---------------------------------------------------------------------------
-# Qt's QSS engine silently drops ``QPushButton#psi6*`` ID rules that appear more
-# than a handful of top-level rules after the generic ``QPushButton`` rule in a
-# large global sheet (verified empirically: ~7-rule window, non-resettable even
-# by repeating the type selector). With 8 themed button groups (~38 top-level
-# rules) one global sheet can never satisfy that, so themed buttons are styled
-# per-widget instead. A per-widget stylesheet is parsed standalone and is immune
-# to the global cascade bug, so every themed button renders correctly.
+# 早先版本把按钮样式逐控件 ``setStyleSheet``，理由是 Qt 的 QSS 引擎会丢弃落在
+# 通用 ``QPushButton`` 之后过远的 ``QPushButton#psi6*`` 规则。该现象在 Qt 6.12
+# 上无法复现（27KB 全局表尾部追加 ID 规则仍生效），继续逐控件写的代价却是：
+# 每个按钮多解析一份样式表、多一轮打磨，换肤还要逐个重写，建树慢 4~6 倍。
+# 现在按钮规则以 ``QPushButton#<kind>`` 嵌进 ``build_stylesheet`` 的全局表；
+# 逐控件路径只保留给全局表覆盖不到的兜底场景（见 ``apply_psi6_button_style``）。
 # 以下是内置种类；主题可用 ``register_button_kind`` 追加自己的种类。
 # 加载态圆弧的尺寸与它和文字之间的间隙。``ui.buttons._LoadMark`` 用这两个值
 # 定尺寸、算位置；这里的 QSS 用同样的和预留左侧内边距，两边一起改才能整组居中。
@@ -42,19 +41,32 @@ KNOWN_KINDS = {
     "psi6Primary",
     "psi6Danger",
     "psi6Ghost",
+    "psi6Outline",
     "psi6Link",
+    "psi6Text",
     "psi6Segment",
     "psi6Tag",
     "psi6CollapsibleHeader",
     "psi6NavItem",
 }
 _RESOLVED_TOKENS_KEY = "psi6ResolvedTokens"
+# 当前全局样式表已经覆盖了哪些按钮种类。``apply_theme`` 写完表后写入；
+# 不在集合里的种类（或没有这个属性）走逐控件兜底。
+_COVERED_KINDS_KEY = "psi6ThemedButtonKinds"
 _style_filter: QObject | None = None
 # 同一套 token、同一种按钮，样式串相同。换肤时几十个按钮共用一份。
 _BUTTON_SHEETS: dict[tuple[str, int, bool], str] = {}
 # 主题注册的按钮种类：名字 -> 工厂 ``(已解析 token, focus_ring) -> QSS``。
-# 注册后与内置种类一样参与逐控件套用、换肤重刷与 PaletteChange 重刷。
+# 注册后与内置种类一样参与全局表、换肤重刷与度量刷新。
 _BUTTON_KIND_FACTORIES: dict[str, Callable[[Tokens, bool], str]] = {}
+# 种类集合的修订号：注册/注销就加一，让全局样式表缓存知道要重算。
+_KIND_REVISION = 0
+
+
+def button_kind_revision() -> int:
+    """当前按钮种类集合的修订号，供全局样式表缓存做键。"""
+
+    return _KIND_REVISION
 
 
 def register_button_kind(kind: str, factory: Callable[[Tokens, bool], str]) -> None:
@@ -74,14 +86,18 @@ def register_button_kind(kind: str, factory: Callable[[Tokens, bool], str]) -> N
         raise ValueError(f"{name} 是内置按钮种类，不能重新登记")
     if not callable(factory):
         raise TypeError("factory 必须可调用")
+    global _KIND_REVISION
     _BUTTON_KIND_FACTORIES[name] = factory
+    _KIND_REVISION += 1
     _BUTTON_SHEETS.clear()
 
 
 def unregister_button_kind(kind: str) -> None:
     """撤销一种主题注册的按钮种类。已刷上的控件保留当前样式，下次重刷时跳过。"""
 
+    global _KIND_REVISION
     if _BUTTON_KIND_FACTORIES.pop(str(kind), None) is not None:
+        _KIND_REVISION += 1
         _BUTTON_SHEETS.clear()
 
 
@@ -100,11 +116,10 @@ def _is_themed_kind(kind: str) -> bool:
 def psi6_button_stylesheet(
     kind: str, tokens: Tokens | None = None, *, focus_ring: bool = True
 ) -> str:
-    """Standalone QSS for a themed button kind, resolved to token colors.
+    """``kind`` 的 standalone QSS（逐控件兜底用），已按 token 颜色解析。
 
-    The widget styles itself, so selectors are plain ``QPushButton`` (plus
-    attribute / pseudo-state variants). ``widget.setStyleSheet(result)`` applies
-    reliably regardless of the global sheet's cascade bug. 同一套 token 只生成一次。
+    选择器是裸 ``QPushButton``（加属性/伪状态变体），只适用于 ``widget.setStyleSheet``。
+    正常路径在全局表里，用 ``themed_button_rules``。同一套 token 只生成一次。
     """
 
     resolved = (tokens or DEFAULT_TOKENS).resolve_states()
@@ -270,6 +285,42 @@ QPushButton:disabled {{ color: {t.color_disabled}; }}
 QPushButton[psi6Loading="true"] {{
     padding-left: {link_load_pad}px;
 }}"""
+    if kind == "psi6Outline":
+        # 画布上的描边按钮：透明底 + 1px 控件边，悬停 / 按下才补底色。与 Ghost
+        # 的分工：Ghost 是浅底实体按钮（工具栏贴边），Outline 是空心的，直接
+        # 坐在画布上。边宽恒定，悬停不跳尺寸。
+        return f"""\
+QPushButton {{
+    background: transparent;
+    border: 1px solid {t.color_control_border};
+    color: {t.color_text};
+}}
+QPushButton:hover {{ background: {t.color_hover}; }}
+QPushButton:pressed {{ background: {t.color_pressed}; }}
+{ghost_focus}
+QPushButton:disabled {{ color: {t.color_disabled}; background: {t.color_bg}; border-color: {t.color_border_subtle}; }}
+QPushButton[psi6Loading="true"] {{
+    padding-left: {load_pad}px;
+}}"""
+    if kind == "psi6Text":
+        # 正文语气的文字按钮：以 text 色起步，悬停才转主色。与 Link 的分工：
+        # Link 默认就是主色（导航语义），Text 是正文里的次要动作，默认不抢色。
+        return f"""\
+QPushButton {{
+    background: transparent;
+    border: none;
+    color: {t.color_text};
+    min-height: {max(ch - 8, 20)}px;
+    padding: 0 {t.space_sm}px;
+    font-weight: {title_w};
+}}
+QPushButton:hover {{ background: transparent; border: none; color: {t.color_primary}; }}
+QPushButton:pressed {{ background: transparent; border: none; color: {t.color_primary_pressed}; }}
+{link_focus}
+QPushButton:disabled {{ color: {t.color_disabled}; }}
+QPushButton[psi6Loading="true"] {{
+    padding-left: {link_load_pad}px;
+}}"""
     if kind == "psi6Segment":
         return f"""\
 QPushButton {{
@@ -417,19 +468,107 @@ QLabel#psi6MiniMark {{
     return ""
 
 
+def _scope_kind(sheet: str, kind: str) -> str:
+    """把 standalone 规则里开头的 ``QPushButton`` 收窄成 ``QPushButton#kind``。
+
+    逐行处理：规则头都在 ``{`` 之前，一行可有多个逗号分隔的选择器。注释原样保留；
+    ``QLabel#psi6NavLabel`` 这类本来就是 ID 选择器的规则不动。工厂自定义 QSS
+    也必须把选择器写在同一行（与内置一致）。
+    """
+
+    out: list[str] = []
+    for line in sheet.splitlines():
+        brace = line.rfind("{")
+        if brace < 0:
+            out.append(line)
+            continue
+        head = line[:brace]
+        if head.lstrip().startswith("/*"):
+            out.append(line)
+            continue
+        scoped: list[str] = []
+        for part in head.split(","):
+            lead = part[: len(part) - len(part.lstrip())]
+            trail = part[len(part.rstrip()) :]
+            name = part.strip()
+            tail = name[len("QPushButton") :]
+            if name.startswith("QPushButton") and (not tail or tail[0] in "[:#."):
+                scoped.append(f"{lead}QPushButton#{kind}{tail}{trail}")
+            else:
+                scoped.append(part)
+        out.append(f"{','.join(scoped)}{line[brace:]}")
+    return "\n".join(out)
+
+
+def themed_button_rules(tokens: Tokens | None = None, *, focus_ring: bool = True) -> str:
+    """全部主题化按钮种类合并成一段全局 QSS，选择器收窄为 ``QPushButton#<kind>``。
+
+    嵌进 ``build_stylesheet`` 的全局表：按钮构造时不再逐控件解析样式，建树与换肤
+    都只付一次全局表的钱。``:focus`` 门控由全局表末尾的 ``_gate_focus_keyboard``
+    统一处理，这里留原样。
+    """
+
+    resolved = (tokens or DEFAULT_TOKENS).resolve_states()
+    parts: list[str] = []
+    for kind in sorted(themed_button_kinds()):
+        sheet = _build_button_stylesheet(kind, resolved, focus_ring=focus_ring)
+        if sheet.strip():
+            parts.append(_scope_kind(sheet, kind).strip("\n"))
+    return "\n".join(parts)
+
+
+def _covered_kinds(app: QCoreApplication | None) -> frozenset[str]:
+    """当前应用全局表覆盖的按钮种类；没有记录就是空集（全走兜底）。"""
+
+    if app is None:
+        return frozenset()
+    value = app.property(_COVERED_KINDS_KEY)
+    return value if isinstance(value, frozenset) else frozenset()
+
+
+def mark_themed_rules_covered(app: QCoreApplication, kinds: Iterable[str]) -> None:
+    """记录全局表覆盖了哪些按钮种类；``apply_theme`` 写完表后调用。"""
+
+    app.setProperty(_COVERED_KINDS_KEY, frozenset(kinds))
+
+
+def _sync_button_style_sync(app: QCoreApplication, covered: frozenset[str]) -> None:
+    """全局表盖住全部种类时卸下 PaletteChange 过滤器；否则装上。"""
+
+    global _style_filter
+    if covered >= themed_button_kinds():
+        if _style_filter is not None:
+            app.removeEventFilter(_style_filter)
+            _style_filter = None
+    elif _style_filter is None:
+        install_button_style_sync(app)
+
+
 def apply_psi6_button_style(widget, kind: str | None = None) -> None:
-    """Style ``widget`` as a themed psi6 button using the active resolved tokens."""
+    """按当前 token 给 ``widget`` 上主题样式。
+
+    全局表已覆盖这个种类时什么也不做（只在旧版本留下的逐控件表还在时清掉它，
+    因为控件级样式表会压过全局 ID 规则）；覆盖不到时才退回逐控件 ``setStyleSheet``。
+    """
 
     kind = kind or widget.objectName()
     if not _is_themed_kind(kind):
         return
     app = QApplication.instance()
-    tokens = app.property(_RESOLVED_TOKENS_KEY) if app is not None else None
-    enabled = app.property(_FOCUS_RING_KEY) if app is not None else None
-    focus_ring = True if enabled is None else bool(enabled)
     key = id(widget)
     if key in _BUTTON_STYLE_DEPTH:
         return
+    if kind in _covered_kinds(app):
+        if widget.styleSheet():
+            _BUTTON_STYLE_DEPTH.add(key)
+            try:
+                widget.setStyleSheet("")
+            finally:
+                _BUTTON_STYLE_DEPTH.discard(key)
+        return
+    tokens = app.property(_RESOLVED_TOKENS_KEY) if app is not None else None
+    enabled = app.property(_FOCUS_RING_KEY) if app is not None else None
+    focus_ring = True if enabled is None else bool(enabled)
     sheet = psi6_button_stylesheet(kind, tokens, focus_ring=focus_ring)
     if widget.styleSheet() == sheet:
         return
@@ -438,13 +577,16 @@ def apply_psi6_button_style(widget, kind: str | None = None) -> None:
         widget.setStyleSheet(sheet)
     finally:
         _BUTTON_STYLE_DEPTH.discard(key)
+    # 逐控件表的颜色不会随 PaletteChange 级联，装上监听让它自己跟上。
+    if app is not None and _style_filter is None:
+        install_button_style_sync(app)
 
 
 def restyle_themed_buttons(app: QApplication) -> None:
-    """按当前 token 重刷所有主题化按钮。
+    """换肤后同步所有主题化按钮。
 
-    主题化按钮的样式是逐控件设置的，不会随全局样式表级联更新，
-    所以换肤后必须显式重刷一遍，否则按钮会留在上一套主题的颜色上。
+    全局表覆盖的种类只清掉过期的逐控件表，颜色由新全局表接管；覆盖不到的种类
+    （后注册、未应用全局表）重写逐控件样式表。
     """
 
     for widget in app.allWidgets():
@@ -456,22 +598,34 @@ def restyle_themed_buttons(app: QApplication) -> None:
 # Metric hooks: QSS cannot resize geometry cached at construction time
 # ---------------------------------------------------------------------------
 def _metrics_hook(target: object) -> Callable[[], None] | None:
-    """取无必填参数的 ``apply_metrics``；签名不合约定就跳过，不猜参数。"""
+    """取无必填参数的 ``apply_metrics``；签名不合约定就跳过，不猜参数。
+
+    签名按类缓存：``refresh_metrics`` 每次换肤要扫上千个控件和布局，逐个
+    ``inspect.signature`` 是纯浪费。约定不改，同一类的实例签名不会变。
+    """
 
     hook = getattr(target, "apply_metrics", None)
     if not callable(hook):
         return None
-    try:
-        parameters = signature(hook).parameters
-    except (TypeError, ValueError):
-        return None
-    for parameter in parameters.values():
-        if parameter.default is Parameter.empty and parameter.kind not in (
-            Parameter.VAR_POSITIONAL,
-            Parameter.VAR_KEYWORD,
-        ):
+    cls = type(target)
+    accepted = _HOOK_OK.get(cls)
+    if accepted is None:
+        try:
+            parameters = signature(hook).parameters
+        except (TypeError, ValueError):
+            _HOOK_OK[cls] = False
             return None
-    return hook
+        accepted = all(
+            parameter.default is not Parameter.empty
+            or parameter.kind in (Parameter.VAR_POSITIONAL, Parameter.VAR_KEYWORD)
+            for parameter in parameters.values()
+        )
+        _HOOK_OK[cls] = accepted
+    return hook if accepted else None
+
+
+# 类 -> ``apply_metrics`` 是否可无参调用。签名按类缓存，见 ``_metrics_hook``。
+_HOOK_OK: dict[type, bool] = {}
 
 
 def _widget_layouts(widget: QWidget) -> Iterator[QLayout]:
@@ -539,23 +693,28 @@ class _Psi6ButtonStyleFilter(QObject):
     """Re-apply themed button styles when the palette (theme) changes."""
 
     def eventFilter(self, obj, event):
+        # 热路径：绝大多数事件落在非按钮上，先做最便宜的 isinstance。
+        if not isinstance(obj, QPushButton):
+            return False
         try:
             # 只认 PaletteChange：setStyleSheet 自身也会发 StyleChange，
             # 若一并处理就会自触发成无限递归（栈溢出崩溃）。
-            if (
-                int(event.type()) == int(QEvent.Type.PaletteChange)
-                and isinstance(obj, QPushButton)
-                and _is_themed_kind(obj.objectName())
-            ):
-                apply_psi6_button_style(obj)
+            if int(event.type()) != int(QEvent.Type.PaletteChange):
+                return False
+            kind = obj.objectName()
+            if not _is_themed_kind(kind):
+                return False
+            if kind in _covered_kinds(QApplication.instance()):
+                return False
+            apply_psi6_button_style(obj)
         except Exception:
             # Never let a styling hiccup corrupt Qt's event dispatch.
             pass
         return False
 
 
-def install_button_style_sync(app: QApplication) -> None:
-    """Install the palette-change hook that re-styles themed buttons."""
+def install_button_style_sync(app: QCoreApplication) -> None:
+    """安装 PaletteChange 监听，让逐控件兑底的按钮跟上换肤（全局表覆盖时不需要）。"""
 
     global _style_filter
     if _style_filter is not None:

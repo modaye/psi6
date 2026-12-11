@@ -7,8 +7,9 @@ A. 祖先复合选择器不带伪状态。Qt 的后代选择器不识别祖先�
 B. ``focus_ring=True`` 时所有 ``:focus`` 都经 ``psi6KbdFocus`` 门控，只有键盘来源的
    焦点才画环；``focus_ring=False`` 时样式表里不出现门控属性。
 
-C. 全局样式表的每个色值都必须是 ``Tokens`` 的 ``color_*`` 字段值，出现新色值必须
-   先进 token。逐控件按钮表允许 ``mix_hex`` 派生状态色，不在此列。
+C. 全局样式表的每个色值都必须是 ``Tokens`` 的 ``color_*`` 字段值，或由它们按固定
+   比例混出的派生色（主题按钮的标签语气就是 ``mix_hex(语义色, color_bg, 88%/72%)``）。
+   出现新的手写色值必须先进 token。
 
 断言全部基于样式表文本，不渲染控件。
 """
@@ -21,6 +22,7 @@ from dataclasses import fields
 import pytest
 
 from psi6.theme.apply import KNOWN_KINDS, build_stylesheet, psi6_button_stylesheet
+from psi6.theme.colors import mix_hex
 from psi6.theme.tokens import Tokens
 
 _COMMENT_RE = re.compile(r"/\*.*?\*/", re.DOTALL)
@@ -137,6 +139,15 @@ def test_global_sheet_colors_come_from_tokens(theme_name: str) -> None:
         if field.name.startswith("color_")
     }
     allowed.add("transparent")
+    # 主题按钮的标签语气：语义色与 ``color_bg`` 的固定混色（88% 填充 / 72% 描边）。
+    for role in (
+        tokens.color_info,
+        tokens.color_success,
+        tokens.color_warning,
+        tokens.color_danger,
+    ):
+        allowed.add(mix_hex(role, tokens.color_bg, 0.88))
+        allowed.add(mix_hex(role, tokens.color_bg, 0.72))
     for selector, body in _rules(build_stylesheet(tokens)):
         for literal in _COLOR_LITERAL_RE.findall(body):
             assert literal.lower() in allowed, (

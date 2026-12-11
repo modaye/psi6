@@ -114,14 +114,14 @@ def test_mouse_focus_is_unmarked_and_keyboard_focus_is_marked(qtbot: QtBot, tmp_
     qtbot.mouseClick(second, Qt.MouseButton.LeftButton)
     assert second.property("psi6KbdFocus") == "0"
     assert _GATE in app.qt_app.styleSheet()
-    assert _GATE in ghost.styleSheet()
+    assert ghost.styleSheet() == ""
 
     app.set_focus_ring(False)
     assert "psi6KbdFocus" not in app.qt_app.styleSheet()
-    assert "psi6KbdFocus" not in ghost.styleSheet()
+    assert ghost.styleSheet() == ""
     app.set_focus_ring(True)
     assert _GATE in app.qt_app.styleSheet()
-    assert _GATE in ghost.styleSheet()
+    assert ghost.styleSheet() == ""
 
 
 def test_focus_ring_off_does_not_gate_selectors(qtbot: QtBot, tmp_path: Path) -> None:
