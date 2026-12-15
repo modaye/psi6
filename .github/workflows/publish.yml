@@ -74,7 +74,7 @@ jobs:
           smoke python scripts/check_dist.py
           WHEEL=$(ls dist/psi6-*.whl | head -1)
           SDIST=$(ls dist/psi6-*.tar.gz | head -1)
-          smoke uv run --isolated --no-project --with "$WHEEL" python -c "import psi6, sys; assert 'psi6.ui' not in sys.modules; from psi6 import App, Tokens; assert Tokens.light().color_bg == '#faf9f7'"
+          smoke uv run --isolated --no-project --with "$WHEEL" python -c "import psi6, sys; assert 'psi6.ui' not in sys.modules; from psi6 import App, Tokens; assert Tokens.light().color_bg == '#f6f4f1'"
           smoke uv run --isolated --no-project --with "$WHEEL" python -c "from psi6.ui import DataTable; assert DataTable"
           smoke uv run --isolated --no-project --with "$WHEEL" python -m psi6 catalog --json
           smoke uv run --isolated --no-project --with "$WHEEL" python -m psi6 theme light --check
