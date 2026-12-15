@@ -131,7 +131,7 @@ class Pagination(QWidget):
         mark.setAlignment(Qt.AlignmentFlag.AlignCenter)
         return mark
 
-    def _swap(self, index: int, new: QWidget) -> None:
+    def _swap(self, index: int, new: QPushButton | QLabel) -> None:
         """把 ``index`` 格换成 ``new``。旧格先隐藏，换出后进对应空闲池复用。"""
 
         old = self._cells[index]
