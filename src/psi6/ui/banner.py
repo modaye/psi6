@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QWidget
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QWidget
 
 from psi6.icons.glyphs import TONE_ICONS
 from psi6.ui._tone import set_tone
@@ -37,6 +37,14 @@ class Banner(QWidget):
         self._actions: list[QWidget] = []
         close = IconButton("x", label="关闭横幅")
         close.clicked.connect(self.clear)
+        # 动作最多两个：格位构造时建好常驻布局，换通知只改文本和槽。
+        self._action_slots: list[QPushButton] = []
+        self._action_hooks: list[Callable[[], None] | None] = [None, None]
+        for _ in range(2):
+            button = ghost_button("")
+            button.hide()
+            self._row.addWidget(button)
+            self._action_slots.append(button)
         self._row.addWidget(close)
         self.hide()
 
@@ -76,18 +84,20 @@ class Banner(QWidget):
         self.dismissed.emit()
 
     def _rebuild_actions(self, actions: Sequence[BannerAction]) -> None:
-        for widget in self._actions:
-            widget.hide()
-            widget.deleteLater()
-        self._actions.clear()
-        close_at = self._row.count() - 1
-        for label, slot in list(actions)[:2]:
-            text = str(label).strip()
-            if not text:
+        wanted = [(str(label).strip(), slot) for label, slot in list(actions)[:2]]
+        wanted = [(text, slot) for text, slot in wanted if text]
+        for index, button in enumerate(self._action_slots):
+            old = self._action_hooks[index]
+            if old is not None:
+                button.clicked.disconnect(old)
+                self._action_hooks[index] = None
+            if index >= len(wanted):
+                button.hide()
                 continue
-            button = ghost_button(text)
+            text, slot = wanted[index]
+            button.setText(text)
             button.setAccessibleName(text)
             button.clicked.connect(slot)
-            self._row.insertWidget(close_at, button)
-            self._actions.append(button)
-            close_at += 1
+            self._action_hooks[index] = slot
+            button.show()
+        self._actions = list(self._action_slots[: len(wanted)])

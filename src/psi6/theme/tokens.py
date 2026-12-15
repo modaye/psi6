@@ -16,6 +16,15 @@ _STATE_FIELDS = {
     "color_primary_pressed",
     "color_danger_hover",
     "color_danger_pressed",
+    # 徽标的同族浅底与深字，也属于推导色。
+    "color_success_tint",
+    "color_success_ink",
+    "color_warning_tint",
+    "color_warning_ink",
+    "color_info_tint",
+    "color_info_ink",
+    "color_danger_tint",
+    "color_danger_ink",
 }
 # 留空表示「跟着另一条 token 走」，不是非法颜色。控件描边默认等于 color_border。
 # 前景色 color_on_* 留空时回退 color_on_primary，现有主题不用补字段。
@@ -29,10 +38,14 @@ _ON_COLOR_FIELDS = {
     "color_on_warning",
     "color_on_info",
 }
-_OPTIONAL_COLOR_FIELDS = _STATE_FIELDS | _ON_COLOR_FIELDS | {
-    "color_control_border",
-    "color_on_control",
-}
+_OPTIONAL_COLOR_FIELDS = (
+    _STATE_FIELDS
+    | _ON_COLOR_FIELDS
+    | {
+        "color_control_border",
+        "color_on_control",
+    }
+)
 _HOVER_SHADE = "#ffffff"
 _PRESS_SHADE = "#10151c"
 
@@ -41,6 +54,9 @@ _NESTED_FIELDS: dict[str, dict[str, str]] = {
     "title_bar": {"height": "title_bar_height"},
     "switch": {"width": "switch_width", "height": "switch_height"},
 }
+# ``Tokens`` 是 frozen 且可哈希，推导结果按值缓存：建树时上百次 ``resolve_states``
+# 不再重复算混色。颜色只由字段值决定，缓存不会过期。
+_RESOLVED_CACHE: dict[Tokens, Tokens] = {}
 
 # ``modern`` 预设的字段集合：取值直接取 ``Tokens`` 的字段默认值（见类后的
 # ``_MODERN_METRICS``），不再维护第二份度量表。``compact`` 才是独立的一套。
@@ -72,10 +88,10 @@ _COMPACT_METRICS: dict[str, int] = {
     "radius": 4,
     "button_radius": 4,
     "icon_size": 14,
-    "control_height": 30,
+    "control_height": 24,
     "control_height_sm": 24,
     "row_height": 28,
-    "focus_ring_width": 2,
+    "focus_ring_width": 1,
     "title_bar_height": 32,
     "switch_width": 36,
     "switch_height": 20,
@@ -142,12 +158,20 @@ class Tokens:
     color_on_danger_pressed: str = ""
     color_danger_hover: str = ""
     color_danger_pressed: str = ""
+    color_danger_tint: str = ""
+    color_danger_ink: str = ""
     color_success: str = "#3f7d53"
     color_on_success: str = ""
+    color_success_tint: str = ""
+    color_success_ink: str = ""
     color_warning: str = "#8d6214"
     color_on_warning: str = ""
+    color_warning_tint: str = ""
+    color_warning_ink: str = ""
     color_info: str = "#37666e"
     color_on_info: str = ""
+    color_info_tint: str = ""
+    color_info_ink: str = ""
     color_focus: str = "#7c482c"
     color_overlay: str = "rgba(27, 25, 22, 150)"
     color_sidebar: str = "#f4f2ef"
@@ -155,18 +179,18 @@ class Tokens:
     color_user_bubble: str = "#955836"
     color_user_on_bubble: str = "#ffffff"
     space_sm: int = 8
-    space_md: int = 12
+    space_md: int = 8
     space_lg: int = 16
     radius: int = 6
     button_radius: int = 6
-    focus_ring_width: int = 2
+    focus_ring_width: int = 1
     nav_accent_width: int = 0
     window_radius: int = 10
     sidebar_width: int = 212
     sidebar_compact_width: int = 56
     icon_size: int = 16
-    control_height: int = 36
-    control_height_sm: int = 28
+    control_height: int = 28
+    control_height_sm: int = 24
     row_height: int = 32
     title_bar_height: int = 36
     switch_width: int = 42
@@ -274,6 +298,9 @@ class Tokens:
     def resolve_states(self) -> Tokens:
         """补齐空的状态色与竖条宽度，并把空的控件描边收成 ``color_border``。显式值保留。"""
 
+        cached = _RESOLVED_CACHE.get(self)
+        if cached is not None:
+            return cached
         updates: dict[str, Any] = {}
         if not self.color_pressed:
             updates["color_pressed"] = mix_hex(self.color_hover, self.color_text, 0.12)
@@ -287,6 +314,18 @@ class Tokens:
             updates["color_danger_hover"] = mix_hex(self.color_danger, _HOVER_SHADE, 0.18)
         if not self.color_danger_pressed:
             updates["color_danger_pressed"] = mix_hex(self.color_danger, _PRESS_SHADE, 0.28)
+        # 徽标：同族色混 88% 表面色做浅底，混 30% 正文色做字色。
+        # 浅色主题的字自动更深、深色主题自动更亮，不必为两套主题各写一份。
+        for role, color in (
+            ("success", self.color_success),
+            ("warning", self.color_warning),
+            ("info", self.color_info),
+            ("danger", self.color_danger),
+        ):
+            if not getattr(self, f"color_{role}_tint"):
+                updates[f"color_{role}_tint"] = mix_hex(color, self.color_surface, 0.88)
+            if not getattr(self, f"color_{role}_ink"):
+                updates[f"color_{role}_ink"] = mix_hex(color, self.color_text, 0.30)
         if not self.color_control_border:
             updates["color_control_border"] = self.color_border
         # 前景色按「角色 → 状态」回退：先落到角色色，再落回 color_on_primary。
@@ -295,9 +334,7 @@ class Tokens:
         updates["color_on_danger_hover"] = self.color_on_danger_hover or on_danger
         updates["color_on_danger_pressed"] = self.color_on_danger_pressed or on_danger
         updates["color_on_primary_hover"] = self.color_on_primary_hover or self.color_on_primary
-        updates["color_on_primary_pressed"] = (
-            self.color_on_primary_pressed or self.color_on_primary
-        )
+        updates["color_on_primary_pressed"] = self.color_on_primary_pressed or self.color_on_primary
         updates["color_on_success"] = self.color_on_success or self.color_on_primary
         updates["color_on_warning"] = self.color_on_warning or self.color_on_primary
         updates["color_on_info"] = self.color_on_info or self.color_on_primary
@@ -305,7 +342,11 @@ class Tokens:
             updates["color_on_control"] = self.color_on_primary
         if not self.nav_accent_width:
             updates["nav_accent_width"] = max(2, self.focus_ring_width)
-        return replace(self, **updates) if updates else self
+        resolved = replace(self, **updates) if updates else self
+        if len(_RESOLVED_CACHE) > 64:
+            _RESOLVED_CACHE.clear()
+        _RESOLVED_CACHE[self] = resolved
+        return resolved
 
 
 # ``modern`` 预设 == ``Tokens`` 的字段默认值。改默认值，modern 跟着变。

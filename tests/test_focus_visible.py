@@ -78,7 +78,7 @@ def test_mouse_focus_is_unmarked_and_keyboard_focus_is_marked(qtbot: QtBot, tmp_
         image = host.grab().toImage()
         ratio = image.devicePixelRatio()
         origin = widget.mapTo(host, QPoint(0, 0))
-        x = int((origin.x() + 1) * ratio)
+        x = int(origin.x() * ratio)
         y = int((origin.y() + widget.height() / 2) * ratio)
         return image.pixelColor(x, y).name().lower()
 
@@ -114,14 +114,14 @@ def test_mouse_focus_is_unmarked_and_keyboard_focus_is_marked(qtbot: QtBot, tmp_
     qtbot.mouseClick(second, Qt.MouseButton.LeftButton)
     assert second.property("psi6KbdFocus") == "0"
     assert _GATE in app.qt_app.styleSheet()
-    assert _GATE in ghost.styleSheet()
+    assert ghost.styleSheet() == ""
 
     app.set_focus_ring(False)
     assert "psi6KbdFocus" not in app.qt_app.styleSheet()
-    assert "psi6KbdFocus" not in ghost.styleSheet()
+    assert ghost.styleSheet() == ""
     app.set_focus_ring(True)
     assert _GATE in app.qt_app.styleSheet()
-    assert _GATE in ghost.styleSheet()
+    assert ghost.styleSheet() == ""
 
 
 def test_focus_ring_off_does_not_gate_selectors(qtbot: QtBot, tmp_path: Path) -> None:

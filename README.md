@@ -183,7 +183,7 @@ class Desk(Theme):
 
 `App` 收到系统方案变化时，`"auto"` 和这类主题对象都会重套；`base` 固定为 `light` / `dark` 的主题不受影响。
 
-状态色不必逐个写。`color_pressed`、`color_selected`、`color_primary_hover`、`color_primary_pressed`、`color_danger_hover`、`color_danger_pressed` 留空时由基础色推导：按下比悬停对比更强，选中是主色的浅底。只改 `color_primary` 也会得到配套的悬停和按下色；需要特殊效果时再写值覆盖。
+状态色不必逐个写。`color_pressed`、`color_selected`、`color_primary_hover`、`color_primary_pressed`、`color_danger_hover`、`color_danger_pressed` 留空时由基础色推导：按下比悬停对比更强，选中是主色的浅底。只改 `color_primary` 也会得到配套的悬停和按下色；需要特殊效果时再写值覆盖。徽标用的 `color_*_tint` / `color_*_ink` 同样由成功、警告、信息、危险色推导：浅底混入表面色，字色混入正文色。
 
 与主题模块同目录的 `icons/search.svg` 会覆盖同名图标。`psi6.theme.builtin_themes()` 列出随包提供的主题。`python -m psi6 theme` 列出主题，`python -m psi6 theme obsidian --check` 检查对比度（退出码 0 无问题、1 有诊断、2 无法加载），加 `--json` 输出全部 token 与诊断。自定义主题用 `模块:类名`。
 

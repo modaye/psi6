@@ -29,7 +29,11 @@ class CheckItem:
 
 
 class CheckList(QWidget):
-    """多行勾选。``toggled`` 给出 ``(id, checked)``。"""
+    """多行勾选。``toggled`` 给出 ``(id, checked)``。
+
+    格位复用：行控件创建后常驻布局，``set_items`` 只更新内容和可见性，
+    不销毁重建；行数只增不减，多出的格位隐藏。
+    """
 
     toggled = Signal(str, bool)
 
@@ -53,17 +57,11 @@ class CheckList(QWidget):
         layout.addWidget(scroll)
         self._boxes: dict[str, QCheckBox] = {}
         self._items: list[CheckItem] = []
+        self._pool: list[tuple[QWidget, QCheckBox, QLabel, QLabel]] = []
 
     def set_items(self, items: Sequence[CheckItem]) -> None:
-        """重建列表。重复 ``id`` 只保留先出现的。"""
+        """更新列表。重复 ``id`` 只保留先出现的。"""
 
-        while self._col.count() > 1:
-            item = self._col.takeAt(0)
-            widget = item.widget() if item is not None else None
-            if widget is not None:
-                widget.hide()
-                widget.deleteLater()
-        self._boxes.clear()
         unique: list[CheckItem] = []
         seen: set[str] = set()
         for row in items:
@@ -73,8 +71,23 @@ class CheckList(QWidget):
             seen.add(key)
             unique.append(CheckItem(key, row.title, row.hint, row.checked))
         self._items = unique
-        for row in unique:
-            self._col.insertWidget(self._col.count() - 1, self._make_row(row))
+        self._boxes = {}
+        while len(self._pool) < len(unique):
+            self._pool.append(self._make_row())
+        for slot, row in zip(self._pool, unique, strict=False):
+            host, box, title, hint = slot
+            host.setProperty("item_id", row.id)
+            box.blockSignals(True)
+            box.setChecked(row.checked)
+            box.blockSignals(False)
+            box.setAccessibleName(row.title)
+            title.setText(row.title)
+            hint.setText(row.hint)
+            hint.setVisible(bool(row.hint))
+            host.show()
+            self._boxes[row.id] = box
+        for host, _box, _title, _hint in self._pool[len(unique) :]:
+            host.hide()
 
     def items(self) -> list[CheckItem]:
         """当前行，``checked`` 为界面上的值。"""
@@ -94,7 +107,7 @@ class CheckList(QWidget):
         if box is not None:
             box.setChecked(checked)
 
-    def _make_row(self, row: CheckItem) -> QWidget:
+    def _make_row(self) -> tuple[QWidget, QCheckBox, QLabel, QLabel]:
         host = QWidget()
         host.setObjectName("psi6CheckRow")
         host.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
@@ -102,23 +115,23 @@ class CheckList(QWidget):
         line.setContentsMargins(8, 8, 8, 8)
         line.setSpacing(10)
         box = QCheckBox()
-        box.setChecked(row.checked)
-        box.setAccessibleName(row.title)
-        box.toggled.connect(lambda on, key=row.id: self.toggled.emit(key, on))
-        self._boxes[row.id] = box
+        # 格位会换 id，触发时读当前属性，不在连接里固化旧值。
+        box.toggled.connect(
+            lambda on, h=host: self.toggled.emit(str(h.property("item_id") or ""), on)
+        )
         line.addWidget(box, alignment=Qt.AlignmentFlag.AlignTop)
         text = QVBoxLayout()
         text.setContentsMargins(0, 0, 0, 0)
         text.setSpacing(2)
-        title = QLabel(row.title)
+        title = QLabel()
         title.setObjectName("psi6SettingTitle")
         title.setWordWrap(True)
         text.addWidget(title)
-        hint = QLabel(row.hint)
+        hint = QLabel()
         hint.setObjectName("psi6Hint")
         hint.setWordWrap(True)
         text.addWidget(hint)
-        if not row.hint:
-            hint.hide()
         line.addLayout(text, stretch=1)
-        return host
+        host.hide()
+        self._col.insertWidget(self._col.count() - 1, host)
+        return host, box, title, hint

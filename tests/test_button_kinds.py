@@ -134,6 +134,20 @@ def test_focus_ring_is_keyboard_gated(brand_kind: str) -> None:
     assert "outline: none;" in quiet
 
 
+def test_generic_outline_and_text_follow_tokens() -> None:
+    """通用 Outline / Text 两档全由 token 驱动，不写品牌色。"""
+
+    light = Tokens.light().resolve_states()
+    outline = psi6_button_stylesheet("psi6Outline", light)
+    assert "background: transparent" in outline
+    assert light.color_control_border in outline
+    assert light.color_hover in outline
+    text = psi6_button_stylesheet("psi6Text", light)
+    assert light.color_text in text
+    assert light.color_primary in text  # 悬停转主色
+    assert light.color_primary_pressed in text
+
+
 def test_builtin_kinds_cannot_be_replaced() -> None:
     with pytest.raises(ValueError):
         register_button_kind("psi6Primary", _brand_sheet)

@@ -18,6 +18,9 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from psi6.theme.runtime import token_int
+from psi6.ui._clear_action import ClearAction
+
 Mode = Literal["file", "files", "folder"]
 
 
@@ -99,13 +102,12 @@ class PathPicker(QWidget):
         self.setAcceptDrops(True)
         layout = QHBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(6)
+        layout.setSpacing(token_int("space_sm", 8))
         self._edit = QLineEdit()
         self._edit.setPlaceholderText(self._placeholder())
-        self._edit.setClearButtonEnabled(clearable)
-        if clearable:
-            for action in self._edit.actions():
-                action.triggered.connect(self._emit_edited)
+        self._clear: ClearAction | None = ClearAction(self._edit) if clearable else None
+        if self._clear is not None:
+            self._clear.triggered.connect(self._emit_edited)
         self._edit.textChanged.connect(self._on_text_changed)
         self._edit.editingFinished.connect(self._emit_edited)
         self._edit.installEventFilter(self)
@@ -123,6 +125,8 @@ class PathPicker(QWidget):
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
         if watched is self._edit:
+            if event.type() == QEvent.Type.PaletteChange and self._clear is not None:
+                self._clear.sync()
             if event.type() == QEvent.Type.DragEnter and isinstance(event, QDragEnterEvent):
                 self.dragEnterEvent(event)
                 return True

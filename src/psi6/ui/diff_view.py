@@ -15,7 +15,7 @@ from collections.abc import Sequence
 from difflib import SequenceMatcher
 
 from PySide6.QtCore import QEvent, QRect, QSize, Qt
-from PySide6.QtGui import QColor, QPainter, QTextCharFormat, QTextCursor, QTextFormat
+from PySide6.QtGui import QColor, QPainter, QPaintEvent, QTextCharFormat, QTextCursor, QTextFormat
 from PySide6.QtWidgets import QPlainTextEdit, QTextEdit, QWidget
 
 from psi6.theme.colors import mix_hex
@@ -36,7 +36,7 @@ class _Gutter(QWidget):
     def sizeHint(self) -> QSize:
         return QSize(self._view.gutter_width(), 0)
 
-    def paintEvent(self, event: QEvent) -> None:
+    def paintEvent(self, event: QPaintEvent) -> None:
         self._view.paint_gutter(self, event)
 
 
@@ -232,7 +232,7 @@ class DiffView(QPlainTextEdit):
         digits = max(2, len(str(max(numbers, default=0))))
         return self.fontMetrics().horizontalAdvance("9") * digits * 2 + 16
 
-    def paint_gutter(self, gutter: QWidget, event: QEvent) -> None:
+    def paint_gutter(self, gutter: QWidget, event: QPaintEvent) -> None:
         tints = self._tints()
         painter = QPainter(gutter)
         painter.fillRect(event.rect(), QColor(token_color("color_surface")))

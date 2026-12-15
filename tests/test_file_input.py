@@ -43,7 +43,10 @@ def test_path_edited_waits_until_editing_finishes(qtbot: QtBot, tmp_path: Path) 
     qtbot.waitExposed(widget)
     edit = widget.findChild(QLineEdit)
     assert edit is not None
-    assert edit.isClearButtonEnabled()
+    # 清除按钮换成主题 x 图标，不再用平台自带的那一枚。
+    assert not edit.isClearButtonEnabled()
+    clear = next(action for action in edit.actions() if action.text() == "清除")
+    assert not clear.icon().isNull()
     edit.setFocus()
     qtbot.keyClicks(edit, "memo")
     assert changed
@@ -51,6 +54,23 @@ def test_path_edited_waits_until_editing_finishes(qtbot: QtBot, tmp_path: Path) 
     qtbot.keyClick(edit, Qt.Key.Key_Return)
     assert len(edited) == 1
     assert str(edited[0]).endswith("memo")
+
+
+def test_clear_action_clears_text_and_emits_once(qtbot: QtBot) -> None:
+    widget = FileInput()
+    qtbot.addWidget(widget)
+    edit = widget.findChild(QLineEdit)
+    assert edit is not None
+    clear = next(action for action in edit.actions() if action.text() == "清除")
+    assert not clear.isVisible()
+    edited: list[object] = []
+    widget.path_edited.connect(edited.append)
+    edit.setText("memo")
+    assert clear.isVisible()
+    clear.trigger()
+    assert edit.text() == ""
+    assert not clear.isVisible()
+    assert edited == [None]
 
 
 def test_folder_input(qtbot: QtBot, tmp_path: Path) -> None:

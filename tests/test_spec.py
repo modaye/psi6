@@ -121,6 +121,69 @@ def test_syntax_error_becomes_finding() -> None:
     assert "无法解析" in findings[0].message
 
 
+_LIFECYCLE_BAD = """\
+def rebuild(layout):
+    while layout.count():
+        item = layout.takeAt(0)
+        widget = item.widget()
+        if widget is not None:
+            widget.setParent(None)
+            widget.deleteLater()
+
+
+def flash(widget):
+    widget.show()
+    widget.deleteLater()
+"""
+
+
+def test_lifecycle_destroy_without_hide_is_reported() -> None:
+    findings = check_source(_LIFECYCLE_BAD, filename="bad.py")
+    assert [item.rule for item in findings] == ["PSI008", "PSI008"]
+    assert {item.line for item in findings} == {6, 12}
+
+
+_LIFECYCLE_CLEAN = """\
+def rebuild(layout):
+    while layout.count():
+        item = layout.takeAt(0)
+        widget = item.widget()
+        if widget is not None:
+            widget.hide()
+            widget.setParent(None)
+            widget.deleteLater()
+
+
+def probe_size():
+    probe = ghost_button("88")
+    probe.deleteLater()
+
+
+def close_menu(menu):
+    menu.exec()
+    menu.deleteLater()
+
+
+def swap(cell, new, host):
+    cell.hide()
+    new.setParent(host)
+    new.show()
+"""
+
+
+def test_lifecycle_hide_first_and_unshown_are_clean() -> None:
+    assert check_source(_LIFECYCLE_CLEAN, filename="clean.py") == []
+
+
+def test_lifecycle_setvisible_true_counts_as_shown() -> None:
+    source = """\
+def drop(widget):
+    widget.setVisible(True)
+    widget.deleteLater()
+"""
+    assert [item.rule for item in check_source(source)] == ["PSI008"]
+
+
 def test_check_paths_skips_cache_and_excluded(tmp_path: Path) -> None:
     (tmp_path / "app.py").write_text(_CLEAN, encoding="utf-8")
     cache = tmp_path / "__pycache__"

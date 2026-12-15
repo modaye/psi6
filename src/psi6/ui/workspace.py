@@ -122,6 +122,9 @@ class Breadcrumb(QWidget):
                 break
             widget = item.widget()
             if widget is not None:
+                # 先隐藏再排队销毁：takeAt 后旧标签仍可见，直接 deleteLater
+                # 会让旧路径和新路径重叠绘制一帧。
+                widget.hide()
                 widget.deleteLater()
         for index, text in enumerate(self._crumbs):
             if index:

@@ -12,8 +12,17 @@ from psi6.theme.apply import build_stylesheet, psi6_button_stylesheet
 from psi6.theme.tokens import Tokens
 from psi6.ui.buttons import ghost_button, primary_button
 
-_RING = f"border: {Tokens.light().resolve_states().focus_ring_width}px solid"
+_RING = (
+    f"border: {Tokens.light().resolve_states().focus_ring_width}px solid "
+    f"{Tokens.light().resolve_states().color_focus}"
+)
 _FOCUS_KEY = "psi6FocusRingEnabled"
+
+
+_DARK_RING = (
+    f"border: {Tokens.dark().resolve_states().focus_ring_width}px solid "
+    f"{Tokens.dark().resolve_states().color_focus}"
+)
 
 
 def _focus_block(css: str, selector: str) -> str:
@@ -31,8 +40,11 @@ def test_build_stylesheet_focus_ring_is_opt_in() -> None:
 
     # 开启：既有 a11y 能力与几何补偿不回退。
     assert _RING in on
-    for selector in ("QPushButton:focus", "QLineEdit:focus", "QTabBar::tab:focus"):
+    for selector in ("QPushButton:focus", "QLineEdit:focus"):
         assert f"border: {tokens.focus_ring_width}px solid" in _focus_block(on, selector)
+    tab_focus = _focus_block(on, "QTabBar::tab:focus")
+    assert f"border-bottom: {tokens.focus_ring_width}px solid" in tab_focus
+    assert tokens.color_focus in tab_focus
     assert 'QPushButton[psi6State="focus"]' in on
 
     # 关闭：选择器仍在（继续抑制原生焦点框），但不画环、也不改边框 / 间距 / 高度。
@@ -98,7 +110,7 @@ def test_app_can_enable_focus_ring_at_construction(qtbot: QtBot, tmp_path: Path)
 
 
 def test_set_focus_ring_restyles_global_and_themed_buttons(qtbot: QtBot, tmp_path: Path) -> None:
-    """切换开关后全局 QSS 与逐控件按钮同步；换主题不能把开关弄丢。"""
+    """切换开关后全局 QSS 同步；主题按钮走全局 ID 规则，不再逐控件写表。"""
 
     app = App("psi6-focus-toggle", theme="light", config_root=tmp_path)
     host = QWidget()
@@ -112,26 +124,38 @@ def test_set_focus_ring_restyles_global_and_themed_buttons(qtbot: QtBot, tmp_pat
     host.show()
     qtbot.wait(10)
 
-    assert _RING not in primary.styleSheet()
-    assert _RING not in ghost.styleSheet()
+    assert _RING not in app.qt_app.styleSheet()
+    assert primary.styleSheet() == ""
+    assert ghost.styleSheet() == ""
 
     app.set_focus_ring(True)
-    assert _RING in primary.styleSheet()
-    assert _RING in ghost.styleSheet()
+    assert _RING in app.qt_app.styleSheet()
+    ghost_focus = (
+        app.qt_app.styleSheet()
+        .split('QPushButton#psi6Ghost:focus[psi6KbdFocus="1"]', 1)[1]
+        .split("}", 1)[0]
+    )
+    assert _RING in ghost_focus
+    assert primary.styleSheet() == ""
+    assert ghost.styleSheet() == ""
 
     app.set_focus_ring(False)
     assert app.focus_ring is False
     assert not app.qt_app.property(_FOCUS_KEY)
     assert _RING not in app.qt_app.styleSheet()
-    assert _RING not in primary.styleSheet()
-    assert _RING not in ghost.styleSheet()
+    assert primary.styleSheet() == ""
+    assert ghost.styleSheet() == ""
 
     app.set_theme("dark")
     assert app.focus_ring is False
-    assert _RING not in primary.styleSheet()
+    assert _DARK_RING not in app.qt_app.styleSheet()
+    assert primary.styleSheet() == ""
 
     app.set_focus_ring(True)
     assert app.focus_ring is True
-    assert _RING in app.qt_app.styleSheet()
-    assert _RING in primary.styleSheet()
-    assert _RING in ghost.styleSheet()
+    assert _DARK_RING in app.qt_app.styleSheet()
+    css = app.qt_app.styleSheet()
+    primary_focus = css.split('QPushButton#psi6Primary:focus[psi6KbdFocus="1"]', 1)[1]
+    assert "border-color:" in primary_focus.split("}", 1)[0]
+    assert primary.styleSheet() == ""
+    assert ghost.styleSheet() == ""

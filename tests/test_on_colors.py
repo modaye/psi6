@@ -83,15 +83,13 @@ def _rule(css: str, selector: str) -> str:
     return css[start : css.index("}", start)]
 
 
-def test_badge_and_segment_use_role_foregrounds() -> None:
+def test_badge_uses_tinted_role_colors_and_tag_uses_on_colors() -> None:
     tokens = (
         Tokens.light()
         .overlay(
             {
                 "color_warning": "#111111",
-                "color_on_warning": "#222222",
                 "color_danger": "#333333",
-                "color_on_danger": "#444444",
                 "color_info": "#555555",
                 "color_on_info": "#666666",
             }
@@ -99,9 +97,17 @@ def test_badge_and_segment_use_role_foregrounds() -> None:
         .resolve_states()
     )
     css = build_stylesheet(tokens, focus_ring=False)
-    assert "color: #222222;" in _rule(css, 'QLabel#psi6Badge[tone="warning"]')
-    assert "color: #444444;" in _rule(css, 'QLabel#psi6Badge[tone="error"]')
-    assert "color: #666666;" in _rule(css, 'QLabel#psi6Badge[tone="info"]')
+    # 徽标：同族色混 88% 表面色做浅底，混 30% 正文色做字色，不再整块填满。
+    warning = _rule(css, 'QLabel#psi6Badge[tone="warning"]')
+    assert "background: #e2e2e2;" in warning
+    assert "color: #181716;" in warning
+    assert "background: #111111;" not in warning
+    error = _rule(css, 'QLabel#psi6Badge[tone="error"]')
+    assert "background: #e6e6e6;" in error
+    assert "color: #302f2d;" in error
+    info = _rule(css, 'QLabel#psi6Badge[tone="info"]')
+    assert "background: #eaeaea;" in info
+    assert "color: #484745;" in info
     tag = psi6_button_stylesheet("psi6Tag", tokens, focus_ring=False)
     checked = _rule(tag, "QPushButton:checked")
     assert "background: #555555;" in checked
@@ -109,8 +115,6 @@ def test_badge_and_segment_use_role_foregrounds() -> None:
 
 
 def test_contrast_notes_checks_each_role_foreground() -> None:
-    tokens = Tokens.light().overlay(
-        {"color_warning": "#f0e68c", "color_on_warning": "#ffffff"}
-    )
+    tokens = Tokens.light().overlay({"color_warning": "#f0e68c", "color_on_warning": "#ffffff"})
     notes = contrast_notes(tokens)
     assert any("警告色文字" in note for note in notes)

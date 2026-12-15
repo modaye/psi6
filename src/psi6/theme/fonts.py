@@ -19,13 +19,20 @@ def font_families(declaration: str) -> list[str]:
 
 
 def build_font(tokens: Tokens) -> QFont:
-    """由 ``font_family`` / ``font_size`` 造应用字体。``font_size`` 是像素，直接用 ``setPixelSize``。"""
+    """由 ``font_family`` / ``font_size`` / ``font_weight_body`` 造应用字体。
+
+    ``font_size`` 是像素，直接用 ``setPixelSize``。字重也写进 ``QFont``：全局
+    QSS 不再用通用 ``QWidget`` 规则重写字体，字号/字重都靠应用字体继承。
+    """
 
     font = QFont()
     families = font_families(tokens.font_family)
     if families:
         font.setFamilies(families)
     font.setPixelSize(max(1, int(tokens.font_size)))
+    # CSS 字重收成 Qt 的百位枚举（450 -> Medium），避免非法枚举值直接抛错。
+    step = max(100, min(900, round(int(tokens.font_weight_body) / 100) * 100))
+    font.setWeight(QFont.Weight(step))
     return font
 
 

@@ -2,6 +2,10 @@
 
 ## 0.8.0
 
+- **页头可以放官方品牌标志。** `PageHeader` 新增 `logo=`：接受 `.svg` / 位图路径、`QIcon` 或 `QPixmap`，和 `eyebrow` 的项目名排成一行，标志在左、按 18px 高等比缩放（横版标志不再压进方块），标题回到左缘、不再被图标列缩进。图形按原样显示、不跟 token 换色，深色主题传白色版标志。`icon=` 仍是主题描边图标，两者同时给时只用 `logo=`；品牌图的载入与缩放抽到 `psi6.ui.brand`，侧栏品牌槽位与页头共用一套，`BrandMark` 在 DPI 变化时自动重画。
+
+- **徽标换成同族浅底 + 深字，四种色调成一套。** 之前成功是灰底绿字（`color_hover` + `color_success`），警告、危险、信息却是整块实心填充：同一排徽标轻重不一，小字压在实心色上的对比也不稳。新增推导色 `color_success_tint` / `color_success_ink`，`warning` / `info` / `danger` 同构：浅底由角色色混 88% 表面色得到，字色混 30% 正文色得到，浅色主题的字自动更深、深色主题自动更亮，`overlay` 仍可写值覆盖。`StatusBadge` 四种色调统一为浅底深字；`color_on_*` 继续留给实心填充的 `Tag` 与按钮，不再借给徽标。
+- **输入框的清除按钮改用主题图标。** `FileInput` / `SearchField` 之前开 Qt 的 `setClearButtonEnabled`，Windows 上画的是平台自带的实心圆叉，和线性图标不是一套（`isClearButtonEnabled()` 现在恒为 False）。现在共用一个 `ClearAction`：主题 `x` 图标、`icon_size` 尺寸、空文本隐藏、随调色板重新着色，触发后仍由调用方补发 `path_edited`。文件选择行的输入框与「浏览…」间距改用 `space_sm` token。
 - **按角色与状态拆分前景色。** 之前所有填充共用一个 `color_on_primary`：品牌色要求默认底黑字、悬停底白字时表达不了。新增 `color_on_primary_hover` / `color_on_primary_pressed`、`color_on_danger` / `color_on_danger_hover` / `color_on_danger_pressed`、`color_on_success` / `color_on_warning` / `color_on_info`。留空时回退 `color_on_primary`；危险角色的悬停与按下再回退到解析后的 `color_on_danger`。主按钮、危险按钮、徽标、标签选中和按钮内的加载圆弧都改用对应角色的前景色。现有主题不设新字段，视觉不变。`contrast_notes` 增加危险、成功、警告、信息四对角色文字检查。
 - **勾、减号与开关滑块有了独立的墨色。** 之前它们复用 `color_on_primary`，按钮文字要求黑、控件指示器要求白的品牌只能二选一。新增 `color_on_control`，留空时回退 `color_on_primary`，现有主题视觉不变；勾选框的勾、三态的减号与开关滑块改用它。
 - **半径 0 不再被局部下限抬起。** 复选框、菜单项、进度块、拖放区与品牌方块各自有最小圆角，`radius=0` 时仍是 2/2/1/8px，直角品牌没法用。新增按半径推导的局部圆角助手：`radius>0` 时保留原有下限，`0` 时一律为直角。默认主题（`radius=6`）的数值不变。
@@ -10,6 +14,10 @@
 - **品牌标记不再只能是注册图标。** `AppShell.set_brand` / `Sidebar.set_brand` 的 `icon` 参数接受 `QPixmap`、`QIcon` 或 SVG / 位图文件路径：图形按原样显示、等比缩进 24px 槽位，不跟 token 换色；继续传注册名时行为不变。
 - **图标 SVG 不再假设 `width="24"`。** 根标签宽高按逻辑尺寸重写（缺失就补上，`viewBox` 与固定色原样保留），`Icon` 出图按 viewBox 等比缩放、非方形留透明边，不再被拉变形。`currentColor` 仍跟 token，`stroke-width` 不受影响。
 - **主题可以注册自己的按钮种类。** 以前加一种主题化按钮必须改 `theme/apply.py` 里的 `KNOWN_KINDS` 和 `if kind == ...` 链。现在 `register_button_kind(name, factory)` 登记工厂，`factory(tokens, focus_ring)` 返回该种类的 standalone QSS；注册后 `apply_psi6_button_style`、换肤重刷与 `PaletteChange` 过滤器都按内置种类处理，`:focus` 仍按键盘焦点门控。同名重复注册替换旧工厂并清空样式缓存，内置种类名受保护，`unregister_button_kind` 可以撤销。
+
+- **新增通用 `psi6Outline` / `psi6Text` 两档按钮种类。** 之前次要按钮只有 Ghost（elevated 填充，给工具栏）、文字动作只有 Link（默认主色，给导航）。`psi6Outline` 是画布上的空心描边按钮：透明底 + `color_control_border` 1px 边，悬停 / 按下才补底色；`psi6Text` 是正文语气的文字按钮：默认 `color_text`，悬停才转 `color_primary`。两档全由 token 驱动，不写品牌色，品牌主题可在自己的工厂里叠加品牌色（PwC 的 Outline / Text 仍走 `pwc_theme` 注册）。
+
+- **页签改成底部指示条。** 之前的 `QTabBar::tab` 是四面 1px 边框的方框页签，每个页签都带竖分隔线，选中铺 `color_selected` 底色，看起来像旧式笔记本页签。现在整条不打分隔线：页签透明、无边框，悬停只提亮文字，选中用主色 2px 下划线 + 标题字重；`QTabWidget::pane` 的 1px 边与下划线上下相邻，自然形成分隔。键盘焦点改为焦点色下划线（无边框页签上不再套整圈方框），禁用态与 `psi6State="selected"` 预览语义不变。
 - **加载态圆弧与文字整组居中。** 之前圆弧固定在 `x=10`，文字只靠加载态的 `padding-left` 右移，按钮稍宽两者就离得很远，整组也偏离中线。现在加载态的左侧内边距按「右侧基础内边距 + 圆弧槽位」算，`_LoadMark` 量出文字宽度并把圆弧放在文字左侧一个槽位处，圆弧与文字作为一组绕按钮中线对称；圆弧尺寸与间隙由 `theme.apply` 的 `LOAD_MARK_SIZE` / `LOAD_MARK_GAP` 统一，QSS 与绘制不再各写一套。
 - **导航标签的选中墨色不再漏给每一项。** Qt 的后代选择器不识别祖先的 `:checked`，原来的 `QPushButton:checked QLabel#psi6NavLabel` 对每个导航项都成立，所有标签都被画成主色加粗。标签改为按自身的 `psi6Selected` 属性着色：未选中 `color_sidebar_text`，选中 `color_text` 加标题字重；主色只留给图标和竖条（D11），浅色选中填充上的小字不再有对比度问题。
 - **样式表契约有测试守着。** 新增 `tests/test_qss_contract.py`，把三件事钉成不变式：祖先复合选择器不带伪状态、`focus_ring=True` 时所有 `:focus` 都经 `psi6KbdFocus` 门控、全局样式表的色值全部来自 token。浅色/深色 × 开关焦点环全矩阵覆盖，逐控件按钮表一并检查。

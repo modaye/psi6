@@ -178,8 +178,8 @@ class _JobRunnable(QRunnable):
         self._handle = handle
         self.setAutoDelete(True)
 
-    @Slot()
     def run(self) -> None:
+        # QRunnable 不是 QObject，这里不加 @Slot；跨线程回 UI 靠 _JobSignals。
         self._context.run(self._run_in_context)
 
     def _run_in_context(self) -> None:

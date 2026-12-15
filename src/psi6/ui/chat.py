@@ -96,6 +96,9 @@ class MessageList(QWidget):
     """自上而下的对话记录。空列表显示占位。
 
     新气泡先隐藏，``insertWidget`` 挂上父对象并排好位置后再显示，避免在容器顶部闪一帧。
+
+    不做格位池：消息是追加式增长，不是定容更新，``clear`` 是低频整体重置；
+    池化反而要维护角色/时间戳/流式态的复位，收益不抵复杂度。
     """
 
     def __init__(self, parent: QWidget | None = None) -> None:
