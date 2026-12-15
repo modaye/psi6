@@ -132,7 +132,7 @@ class Tokens:
     图标：主题旁 ``icons/search.svg`` 与 ``Icon("search")`` 同名即覆盖。
     """
 
-    color_bg: str = "#faf9f7"
+    color_bg: str = "#f6f4f1"
     color_surface: str = "#ffffff"
     color_elevated: str = "#ffffff"
     color_sunken: str = "#f4f2ef"
@@ -174,7 +174,7 @@ class Tokens:
     color_info_ink: str = ""
     color_focus: str = "#7c482c"
     color_overlay: str = "rgba(27, 25, 22, 150)"
-    color_sidebar: str = "#f4f2ef"
+    color_sidebar: str = "#efece7"
     color_sidebar_text: str = "#5b554c"
     color_user_bubble: str = "#955836"
     color_user_on_bubble: str = "#ffffff"

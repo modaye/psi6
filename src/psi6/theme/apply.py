@@ -246,8 +246,8 @@ def build_stylesheet(tokens: Tokens, *, focus_ring: bool = True) -> str:
     disc_r = max(6, t.control_height_sm // 2)
     # 菜单勾选/单选标记边长，与图标同档但不超过 14，避免撑高菜单行。
     mark = max(10, min(t.icon_size, 14))
-    # 滚动条与滑块手柄：轨道用一半高度做胶囊，手柄本身是正圆。
-    bar = max(8, t.icon_size - 6)
+    # 滚动条：窄轨道、静置弱边色，悬停/按下逐档加深，避免常驻一条粗杠。
+    bar = max(8, t.icon_size - 8)
     groove = max(0, small_r)
     knob = max(10, t.icon_size - 2)
     arrows = _arrow_css(t)
@@ -527,7 +527,7 @@ QProgressBar::chunk {{
     border-radius: {derived_radius(r, extra=-1, floor=1)}px;
 }}
 QTableWidget, QTableView, QTreeView, QListView {{
-    border: 1px solid {t.color_border};
+    border: 1px solid {t.color_border_subtle};
     border-radius: {r}px;
     background: {t.color_surface};
     gridline-color: {t.color_border_subtle};
@@ -556,7 +556,6 @@ QHeaderView::section {{
     padding: {t.space_sm}px {t.space_md}px;
     border: none;
     border-bottom: 1px solid {t.color_border};
-    border-right: 1px solid {t.color_border_subtle};
     font-weight: {title_w};
     color: {t.color_muted};
 }}
@@ -884,7 +883,7 @@ QScrollBar:vertical {{
     border: none;
 }}
 QScrollBar::handle:vertical {{
-    background: {t.color_border};
+    background: {t.color_border_subtle};
     min-height: {bar * 2 + 4}px;
     border-radius: {bar // 2}px;
 }}
@@ -895,12 +894,16 @@ QScrollBar:horizontal {{
     border: none;
 }}
 QScrollBar::handle:horizontal {{
-    background: {t.color_border};
+    background: {t.color_border_subtle};
     min-width: {bar * 2 + 4}px;
     border-radius: {bar // 2}px;
 }}
 QScrollBar::handle:vertical:hover,
 QScrollBar::handle:horizontal:hover {{
+    background: {t.color_border};
+}}
+QScrollBar::handle:vertical:pressed,
+QScrollBar::handle:horizontal:pressed {{
     background: {t.color_muted};
 }}
 QScrollBar::add-line, QScrollBar::sub-line {{

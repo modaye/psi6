@@ -91,7 +91,11 @@ class Tag(QPushButton):
                 token_color("border_subtle"),
             )
         elif self.isChecked():
-            fill, ink, edge = token_color("info"), token_color("on_primary"), token_color("info")
+            # 选中跟随主题的选择语义（浅主色底 + 深主色字），与导航、表格选中一致；
+            # 不再写死 info 实底，橙品牌主题里不会出现蓝芯片。
+            fill = token_color("selected")
+            ink = mix_hex(token_color("primary"), token_color("text"), 0.30)
+            edge = token_color("primary")
         elif self.underMouse():
             ink = token_color("text")
             edge = token_color("primary")

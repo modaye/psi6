@@ -228,7 +228,7 @@ def test_control_border_follows_border_unless_overridden() -> None:
     inputs = css.split("QLineEdit, QComboBox", 1)[1].split("}", 1)[0]
     tables = css.split("QTableWidget, QTableView, QTreeView, QListView {", 1)[1].split("}", 1)[0]
     assert "border: 1px solid #445566" in inputs
-    assert f"border: 1px solid {tokens.color_border}" in tables
+    assert f"border: 1px solid {tokens.color_border_subtle}" in tables
     assert "#445566" not in tables
 
     cleared = Tokens.dark().overlay({"color_control_border": ""})
@@ -525,7 +525,7 @@ def test_disabled_states_are_fully_styled() -> None:
     for kind in ("psi6Ghost", "psi6Link", "psi6Segment", "psi6Tag"):
         sheet = psi6_button_stylesheet(kind, Tokens.light())
         assert "QPushButton:disabled" in sheet, kind
-    scrollbar = css.split("QScrollBar::handle:vertical:hover", 1)[1].split("}", 1)[0]
+    scrollbar = css.split("QScrollBar::handle:vertical:pressed", 1)[1].split("}", 1)[0]
     assert Tokens.light().color_muted in scrollbar
 
 

@@ -34,7 +34,7 @@ def _shadow_color() -> QColor:
     ``Card(elevated=True)`` 会变成一圈硬边。按画布推导就不会有这个落差。
     """
 
-    canvas = token_color("bg") or "#faf9f7"
+    canvas = token_color("bg") or "#f6f4f1"
     shadow = mix_color(canvas, "#000000", 0.55)
     shadow.setAlpha(40)
     return shadow

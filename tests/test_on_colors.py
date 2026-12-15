@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from psi6.theme import Tokens
 from psi6.theme.apply import build_stylesheet, psi6_button_stylesheet
+from psi6.theme.colors import mix_hex
 from psi6.theme.diagnose import contrast_notes
 
 _ON_FIELDS = (
@@ -83,7 +84,7 @@ def _rule(css: str, selector: str) -> str:
     return css[start : css.index("}", start)]
 
 
-def test_badge_uses_tinted_role_colors_and_tag_uses_on_colors() -> None:
+def test_badge_uses_tinted_role_colors_and_tag_uses_selection() -> None:
     tokens = (
         Tokens.light()
         .overlay(
@@ -108,10 +109,11 @@ def test_badge_uses_tinted_role_colors_and_tag_uses_on_colors() -> None:
     info = _rule(css, 'QLabel#psi6Badge[tone="info"]')
     assert "background: #eaeaea;" in info
     assert "color: #484745;" in info
+    # 标签选中跟随主题的选择语义：浅主色底 + 主色混 30% 正文的字色，不再写死 info 实底。
     tag = psi6_button_stylesheet("psi6Tag", tokens, focus_ring=False)
     checked = _rule(tag, "QPushButton:checked")
-    assert "background: #555555;" in checked
-    assert "color: #666666;" in checked
+    assert f"background: {tokens.color_selected};" in checked
+    assert f"color: {mix_hex(tokens.color_primary, tokens.color_text, 0.30)};" in checked
 
 
 def test_contrast_notes_checks_each_role_foreground() -> None:

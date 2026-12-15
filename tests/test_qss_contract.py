@@ -148,6 +148,8 @@ def test_global_sheet_colors_come_from_tokens(theme_name: str) -> None:
     ):
         allowed.add(mix_hex(role, tokens.color_bg, 0.88))
         allowed.add(mix_hex(role, tokens.color_bg, 0.72))
+    # 标签选中字色：主色混 30% 正文，与徽标 ink 同一推导（选择语义）。
+    allowed.add(mix_hex(tokens.color_primary, tokens.color_text, 0.30))
     for selector, body in _rules(build_stylesheet(tokens)):
         for literal in _COLOR_LITERAL_RE.findall(body):
             assert literal.lower() in allowed, (
