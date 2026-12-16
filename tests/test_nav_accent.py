@@ -33,7 +33,7 @@ def test_focused_bar_keeps_accent_width() -> None:
     tokens = Tokens.light().overlay({"nav_accent_width": 3})
     css = _nav(tokens, focus_ring=True)
     assert "border-left-width: 3px;" in css
-    assert "padding: 0 6px 0 5px;" in css
+    assert "padding: 0 7px 0 5px;" in css
 
 
 def test_resolved_tokens_fill_accent() -> None:

@@ -78,7 +78,7 @@ def test_kit_density_buttons_switch_mode(app, qtbot) -> None:
 
     buttons["compact"].click()
     assert app.density_mode == "compact"
-    assert app.tokens.control_height == 30
+    assert app.tokens.control_height == 24
     assert "compact" in window._density_note.text()
 
     buttons["auto"].click()
@@ -112,12 +112,13 @@ def test_kit_focus_ring_buttons_toggle(app, qtbot) -> None:
     buttons[True].click()
     assert app.focus_ring is True
     assert "开启" in window._focus_note.text()
-    assert f"border: {app.tokens.focus_ring_width}px solid" in app.qt_app.styleSheet()
+    ring = f"border: {app.tokens.focus_ring_width}px solid {app.tokens.color_focus}"
+    assert ring in app.qt_app.styleSheet()
 
     buttons[False].click()
     assert app.focus_ring is False
     assert "关闭" in window._focus_note.text()
-    assert f"border: {app.tokens.focus_ring_width}px solid" not in app.qt_app.styleSheet()
+    assert ring not in app.qt_app.styleSheet()
 
 
 def test_kit_workbench_page_records_and_restores_layout(app, qtbot) -> None:

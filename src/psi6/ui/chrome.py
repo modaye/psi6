@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from PySide6.QtCore import QEvent, Qt
-from PySide6.QtGui import QColor
+from PySide6.QtGui import QColor, QIcon, QPixmap
 from PySide6.QtWidgets import (
     QFrame,
     QGraphicsDropShadowEffect,
@@ -18,9 +18,13 @@ from PySide6.QtWidgets import (
 
 from psi6.theme.paint import mix_color
 from psi6.theme.runtime import token_color
+from psi6.ui.brand import BrandMark
 from psi6.ui.icon import Icon
 from psi6.ui.sparkline import Sparkline
 from psi6.ui.style import set_style
+
+# 页头里的品牌标志按 18px 逻辑像素高缩放，和项目名那一行同高。
+_LOGO_HEIGHT = 18
 
 
 def _shadow_color() -> QColor:
@@ -30,14 +34,20 @@ def _shadow_color() -> QColor:
     ``Card(elevated=True)`` 会变成一圈硬边。按画布推导就不会有这个落差。
     """
 
-    canvas = token_color("bg") or "#faf9f7"
+    canvas = token_color("bg") or "#f6f4f1"
     shadow = mix_color(canvas, "#000000", 0.55)
     shadow.setAlpha(40)
     return shadow
 
 
 class PageHeader(QWidget):
-    """内容区顶部：标题、说明、右侧操作。"""
+    """内容区顶部：项目名、标题、说明、右侧操作。
+
+    ``eyebrow`` 是项目名，``logo`` 是官方品牌标志（文件路径、``QIcon`` 或
+    ``QPixmap``），两者排在同一行，标志在左。品牌图按原样等比显示，不跟
+    token 换色；深色主题请传白色版标志。``icon`` 是主题描边图标，适合内部
+    文档页；``logo`` 与 ``icon`` 同时给时只用 ``logo``。
+    """
 
     def __init__(
         self,
@@ -46,6 +56,7 @@ class PageHeader(QWidget):
         hint: str = "",
         icon: str = "",
         eyebrow: str = "",
+        logo: str | QIcon | QPixmap = "",
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
@@ -53,14 +64,25 @@ class PageHeader(QWidget):
         row = QHBoxLayout(self)
         row.setContentsMargins(0, 0, 0, 0)
         row.setSpacing(10)
-        if icon:
+        if icon and not logo:
             row.addWidget(Icon(icon, size=20), alignment=Qt.AlignmentFlag.AlignTop)
         text = QVBoxLayout()
         text.setContentsMargins(0, 0, 0, 0)
         text.setSpacing(2)
         self._eyebrow = QLabel(eyebrow)
         self._eyebrow.setObjectName("psi6Eyebrow")
-        text.addWidget(self._eyebrow)
+        self._logo: BrandMark | None = None
+        if logo:
+            brand_line = QHBoxLayout()
+            brand_line.setContentsMargins(0, 0, 0, 0)
+            brand_line.setSpacing(8)
+            self._logo = BrandMark(logo, height=_LOGO_HEIGHT)
+            brand_line.addWidget(self._logo, alignment=Qt.AlignmentFlag.AlignVCenter)
+            brand_line.addWidget(self._eyebrow, alignment=Qt.AlignmentFlag.AlignVCenter)
+            brand_line.addStretch(1)
+            text.addLayout(brand_line)
+        else:
+            text.addWidget(self._eyebrow)
         if not eyebrow:
             self._eyebrow.hide()
         self._title = QLabel(title)

@@ -91,7 +91,11 @@ class Tag(QPushButton):
                 token_color("border_subtle"),
             )
         elif self.isChecked():
-            fill, ink, edge = token_color("info"), token_color("on_primary"), token_color("info")
+            # 选中跟随主题的选择语义（浅主色底 + 深主色字），与导航、表格选中一致；
+            # 不再写死 info 实底，橙品牌主题里不会出现蓝芯片。
+            fill = token_color("selected")
+            ink = mix_hex(token_color("primary"), token_color("text"), 0.30)
+            edge = token_color("primary")
         elif self.underMouse():
             ink = token_color("text")
             edge = token_color("primary")
@@ -109,7 +113,11 @@ class Tag(QPushButton):
 
 
 class TagRow(QWidget):
-    """一排互斥标签。宽度不够时换行。再点已选项则取消。空列表时隐藏。"""
+    """一排互斥标签。宽度不够时换行。再点已选项则取消。空列表时隐藏。
+
+    格位复用：标签最多 12 个，创建后常驻布局，``set_labels`` 只更新
+    文本、语气和可见性，不销毁重建。
+    """
 
     tag_selected = Signal(str)
 
@@ -117,13 +125,14 @@ class TagRow(QWidget):
         super().__init__(parent)
         self.setObjectName("psi6TagRow")
         self._flow = FlowLayout(self)
+        self._pool: list[Tag] = []
         self._tags: list[Tag] = []
         self.hide()
 
     def set_labels(self, labels: Sequence[str], *, tone: Tone | str = "info") -> None:
-        """重建标签。重复项会去掉，最多 12 个。
+        """更新标签。重复项会去掉，最多 12 个。
 
-        标签行应已经放进布局。还没有父控件时只建好标签并保持隐藏。
+        标签行应已经放进布局。还没有父控件时只更新内容并保持隐藏。
         """
 
         unique: list[str] = []
@@ -136,12 +145,22 @@ class TagRow(QWidget):
             unique.append(text)
             if len(unique) >= 12:
                 break
-        self.clear()
-        for text in unique:
-            tag = Tag(text, tone=tone)
-            tag.clicked.connect(lambda checked, value=text: self._on_clicked(value, checked))
+        while len(self._pool) < len(unique):
+            tag = Tag("", tone=tone)
+            # 格位会换文本，点击时读当前文本，不在连接里固化旧值。
+            tag.clicked.connect(lambda checked, t=tag: self._on_clicked(t.text(), checked))
             self._flow.addWidget(tag)
-            self._tags.append(tag)
+            self._pool.append(tag)
+        for tag, text in zip(self._pool, unique, strict=False):
+            tag.setText(text)
+            set_tone(tag, tone)
+            tag.blockSignals(True)
+            tag.setChecked(False)
+            tag.blockSignals(False)
+            tag.show()
+        for tag in self._pool[len(unique) :]:
+            tag.hide()
+        self._tags = self._pool[: len(unique)]
         if not self._tags or self.parentWidget() is None:
             # 空列表保持隐藏。还没进布局时也不 show()，初始显隐由调用方放进布局后再决定。
             self.hide()
@@ -172,17 +191,11 @@ class TagRow(QWidget):
             tag.blockSignals(False)
 
     def clear(self) -> None:
-        """去掉全部标签。"""
+        """去掉全部标签。格位保留，只隐藏。"""
 
-        while self._flow.count():
-            item = self._flow.takeAt(0)
-            if item is None:
-                break
-            widget = item.widget()
-            if widget is not None:
-                widget.hide()
-                widget.deleteLater()
-        self._tags.clear()
+        for tag in self._pool:
+            tag.hide()
+        self._tags = []
         self.hide()
 
     def _on_clicked(self, value: str, checked: bool) -> None:

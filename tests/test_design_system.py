@@ -34,10 +34,10 @@ def test_four_combinations_restyle_live_widgets(qtbot: QtBot, tmp_path: Path) ->
     qtbot.addWidget(button)
     qtbot.addWidget(edit)
     expect = (
-        ("light", "modern", Tokens.light().color_bg, 36, 6),
-        ("dark", "modern", Tokens.dark().color_bg, 36, 6),
-        ("light", "compact", Tokens.light().color_bg, 30, 4),
-        ("dark", "compact", Tokens.dark().color_bg, 30, 4),
+        ("light", "modern", Tokens.light().color_bg, 28, 6),
+        ("dark", "modern", Tokens.dark().color_bg, 28, 6),
+        ("light", "compact", Tokens.light().color_bg, 24, 4),
+        ("dark", "compact", Tokens.dark().color_bg, 24, 4),
     )
     for base, style, canvas, height, radius in expect:
         app.set_theme(_probe(base, style))

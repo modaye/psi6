@@ -228,7 +228,7 @@ def test_control_border_follows_border_unless_overridden() -> None:
     inputs = css.split("QLineEdit, QComboBox", 1)[1].split("}", 1)[0]
     tables = css.split("QTableWidget, QTableView, QTreeView, QListView {", 1)[1].split("}", 1)[0]
     assert "border: 1px solid #445566" in inputs
-    assert f"border: 1px solid {tokens.color_border}" in tables
+    assert f"border: 1px solid {tokens.color_border_subtle}" in tables
     assert "#445566" not in tables
 
     cleared = Tokens.dark().overlay({"color_control_border": ""})
@@ -525,7 +525,7 @@ def test_disabled_states_are_fully_styled() -> None:
     for kind in ("psi6Ghost", "psi6Link", "psi6Segment", "psi6Tag"):
         sheet = psi6_button_stylesheet(kind, Tokens.light())
         assert "QPushButton:disabled" in sheet, kind
-    scrollbar = css.split("QScrollBar::handle:vertical:hover", 1)[1].split("}", 1)[0]
+    scrollbar = css.split("QScrollBar::handle:vertical:pressed", 1)[1].split("}", 1)[0]
     assert Tokens.light().color_muted in scrollbar
 
 
@@ -585,7 +585,7 @@ def test_style_metrics_and_nested_button_tokens() -> None:
     from psi6.theme.tokens import merge_style
 
     compact = merge_style(Tokens.light(), "compact", {})
-    assert compact.control_height == 30
+    assert compact.control_height == 24
     assert compact.control_height_sm == 24
     assert compact.row_height == 28
     assert compact.icon_size == 14
@@ -613,7 +613,7 @@ def test_python_theme_overrides_and_rejects_typos() -> None:
     assert brass.color_primary == "#6b542e"
     assert brass.color_bg == "#f3efe6"
     compact = Compact().tokens()
-    assert compact.control_height == 30
+    assert compact.control_height == 24
     assert compact.color_bg == Tokens.light().color_bg
 
     class Midnight(Theme):
@@ -656,14 +656,14 @@ def test_python_theme_overrides_and_rejects_typos() -> None:
     assert desk == again
     assert desk.color_bg == Tokens.dark().color_bg
     assert desk.color_primary == "#4d7c5a"
-    assert desk.control_height == 30
+    assert desk.control_height == 24
     assert desk.font_size == 12
 
     class Plain(Theme):
         color_primary = "#35597a"
 
     plain = Plain().tokens()
-    assert plain.control_height == 36
+    assert plain.control_height == 28
     assert plain.radius == 6
     assert plain.font_size_title == 18
 
@@ -723,7 +723,7 @@ def test_auto_theme_picks_declared_variant(monkeypatch: pytest.MonkeyPatch) -> N
         color_danger = "#ff0000"
 
     dense = Dense().tokens()
-    assert dense.control_height == 30
+    assert dense.control_height == 24
     assert dense.color_danger == "#ff0000"
     assert dense.color_primary == "#eeeeee"
 
@@ -973,15 +973,15 @@ def test_apply_theme_publishes_size_tokens(qtbot: QtBot, tmp_path: Path) -> None
 
     # 显式打开焦点环，不依赖 App 的默认值。
     app = App("psi6-size-tokens", theme="light", config_root=tmp_path, focus_ring=True)
-    assert app.qt_app.property("psi6ControlHeight") == 36
-    assert token_int("control_height") == 36
+    assert app.qt_app.property("psi6ControlHeight") == 28
+    assert token_int("control_height") == 28
     from psi6.theme.tokens import merge_style
 
     app.set_theme(merge_style(Tokens.light(), "compact", {}))
-    assert token_int("control_height") == 30
+    assert token_int("control_height") == 24
     assert token_int("icon_size") == 14
     css = app.qt_app.styleSheet()
-    assert "min-height: 30px" in css
+    assert "min-height: 24px" in css
     # Themed buttons are styled per-widget; their pressed state lives in the
     # per-widget sheet built from the active (compact) resolved tokens.
     from psi6.theme.apply import psi6_button_stylesheet

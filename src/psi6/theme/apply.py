@@ -246,8 +246,8 @@ def build_stylesheet(tokens: Tokens, *, focus_ring: bool = True) -> str:
     disc_r = max(6, t.control_height_sm // 2)
     # 菜单勾选/单选标记边长，与图标同档但不超过 14，避免撑高菜单行。
     mark = max(10, min(t.icon_size, 14))
-    # 滚动条与滑块手柄：轨道用一半高度做胶囊，手柄本身是正圆。
-    bar = max(8, t.icon_size - 6)
+    # 滚动条：窄轨道、静置弱边色，悬停/按下逐档加深，避免常驻一条粗杠。
+    bar = max(8, t.icon_size - 8)
     groove = max(0, small_r)
     knob = max(10, t.icon_size - 2)
     arrows = _arrow_css(t)
@@ -527,7 +527,7 @@ QProgressBar::chunk {{
     border-radius: {derived_radius(r, extra=-1, floor=1)}px;
 }}
 QTableWidget, QTableView, QTreeView, QListView {{
-    border: 1px solid {t.color_border};
+    border: 1px solid {t.color_border_subtle};
     border-radius: {r}px;
     background: {t.color_surface};
     gridline-color: {t.color_border_subtle};
@@ -556,8 +556,7 @@ QHeaderView::section {{
     padding: {t.space_sm}px {t.space_md}px;
     border: none;
     border-bottom: 1px solid {t.color_border};
-    border-right: 1px solid {t.color_border_subtle};
-    font-weight: 600;
+    font-weight: {title_w};
     color: {t.color_muted};
 }}
 QHeaderView::down-arrow {{
@@ -605,7 +604,7 @@ QStatusBar {{
 }}
 {choice_frame}
 QGroupBox, QWidget#psi6Section {{
-    font-weight: 600;
+    font-weight: {title_w};
     border: 1px solid {t.color_border};
     border-radius: {r}px;
     margin-top: {t.space_md + t.space_sm}px;
@@ -643,26 +642,26 @@ QLabel#psi6Badge {{
     padding: 2px 8px;
     border-radius: {r}px;
     font-size: {t.font_size_sm}px;
-    font-weight: 600;
+    font-weight: {title_w};
     background: {t.color_hover};
     color: {t.color_muted};
     max-height: 22px;
 }}
 QLabel#psi6Badge[tone="success"] {{
-    background: {t.color_hover};
-    color: {t.color_success};
+    background: {t.color_success_tint};
+    color: {t.color_success_ink};
 }}
 QLabel#psi6Badge[tone="warning"] {{
-    background: {t.color_warning};
-    color: {t.color_on_warning};
+    background: {t.color_warning_tint};
+    color: {t.color_warning_ink};
 }}
 QLabel#psi6Badge[tone="error"] {{
-    background: {t.color_danger};
-    color: {t.color_on_danger};
+    background: {t.color_danger_tint};
+    color: {t.color_danger_ink};
 }}
 QLabel#psi6Badge[tone="info"] {{
-    background: {t.color_info};
-    color: {t.color_on_info};
+    background: {t.color_info_tint};
+    color: {t.color_info_ink};
 }}
 QWidget#psi6BusyOverlay {{
     background: {t.color_overlay};
@@ -884,7 +883,7 @@ QScrollBar:vertical {{
     border: none;
 }}
 QScrollBar::handle:vertical {{
-    background: {t.color_border};
+    background: {t.color_border_subtle};
     min-height: {bar * 2 + 4}px;
     border-radius: {bar // 2}px;
 }}
@@ -895,12 +894,16 @@ QScrollBar:horizontal {{
     border: none;
 }}
 QScrollBar::handle:horizontal {{
-    background: {t.color_border};
+    background: {t.color_border_subtle};
     min-width: {bar * 2 + 4}px;
     border-radius: {bar // 2}px;
 }}
 QScrollBar::handle:vertical:hover,
 QScrollBar::handle:horizontal:hover {{
+    background: {t.color_border};
+}}
+QScrollBar::handle:vertical:pressed,
+QScrollBar::handle:horizontal:pressed {{
     background: {t.color_muted};
 }}
 QScrollBar::add-line, QScrollBar::sub-line {{
@@ -1007,7 +1010,6 @@ QLabel#psi6Eyebrow {{
     font-size: {t.font_size_sm}px;
     font-weight: {title_w};
     background: transparent;
-    letter-spacing: 1px;
 }}
 /* 没有 Display 档：页面标题到 ``font_size_title`` 为止（01 §字体）。 */
 QLabel#psi6Display {{
@@ -1292,7 +1294,7 @@ QLabel#psi6StepMark {{
     background: {t.color_hover};
     color: {t.color_muted};
     font-size: {t.font_size_sm}px;
-    font-weight: 600;
+    font-weight: {title_w};
 }}
 QLabel#psi6StepTitle {{
     font-weight: {title_w};
@@ -1321,7 +1323,7 @@ QWidget#psi6SettingRow {{
     min-height: {setting_h}px;
 }}
 QLabel#psi6SettingTitle {{
-    font-weight: 600;
+    font-weight: {title_w};
     color: {t.color_text};
 }}
 """

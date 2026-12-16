@@ -47,11 +47,11 @@ def test_style_metrics_exposes_only_size_presets() -> None:
     modern = style_metrics("modern")
     assert set(compact) == set(modern)
     assert not any(key.startswith("color_") for key in compact)
-    assert compact["control_height"] == 30
-    assert modern["control_height"] == 36
-    assert compact["space_md"] < modern["space_md"]
+    assert compact["control_height"] == 24
+    assert modern["control_height"] == 28
+    assert compact["space_sm"] < modern["space_sm"]
     compact["control_height"] = 999
-    assert style_metrics("compact")["control_height"] == 30
+    assert style_metrics("compact")["control_height"] == 24
     with pytest.raises(ValueError, match="style"):
         style_metrics("roomy")
 
@@ -330,7 +330,7 @@ def test_cached_size_widgets_follow_density(qtbot: QtBot, tmp_path: Path) -> Non
     modern_icon = zone._icon._size
     assert flow.spacing() == modern_gap
     assert composer._edit.minimumHeight() == MODERN_H * 2
-    assert composer._send.minimumHeight() == MODERN_H
+    assert composer._send.minimumHeight() == 32  # max(32, control_height)
     assert zone.minimumHeight() == max(140, MODERN_H * 6)
 
     app.set_density_mode("compact")

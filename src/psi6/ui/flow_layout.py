@@ -73,10 +73,19 @@ class FlowLayout(QLayout):
     def minimumSize(self) -> QSize:
         size = QSize()
         for item in self._items:
+            if self._skipped(item):
+                continue
             size = size.expandedTo(item.minimumSize())
         margins = self.contentsMargins()
         size += QSize(margins.left() + margins.right(), margins.top() + margins.bottom())
         return size
+
+    @staticmethod
+    def _skipped(item: QLayoutItem) -> bool:
+        """隐藏控件不占位，格位池才能靠 hide/show 复用而不留空档。"""
+
+        widget = item.widget()
+        return widget is not None and widget.isHidden()
 
     def _fill(self, rect: QRect, *, test: bool) -> int:
         margins = self.contentsMargins()
@@ -87,6 +96,8 @@ class FlowLayout(QLayout):
         gap = self.spacing()
         right = area.x() + area.width()
         for item in self._items:
+            if self._skipped(item):
+                continue
             hint = item.sizeHint()
             next_x = cursor_x + hint.width()
             if line_height and next_x > right and cursor_x > area.x():

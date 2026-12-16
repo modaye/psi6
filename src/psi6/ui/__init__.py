@@ -4,6 +4,7 @@ from psi6.ui.action_bar import ActionBar
 from psi6.ui.actions import ActionSpec, ActionStore
 from psi6.ui.app_shell import AppShell, NavDestination
 from psi6.ui.banner import Banner
+from psi6.ui.brand import BrandMark
 from psi6.ui.busy import BusyOverlay
 from psi6.ui.buttons import (
     danger_button,
@@ -90,6 +91,7 @@ __all__ = [
     "ActionStore",
     "AppShell",
     "Banner",
+    "BrandMark",
     "Breadcrumb",
     "BusyBar",
     "BusyOverlay",

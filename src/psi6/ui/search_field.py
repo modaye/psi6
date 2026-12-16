@@ -8,6 +8,7 @@ from PySide6.QtWidgets import QLineEdit, QWidget
 
 from psi6.icons.render import pixmap_for
 from psi6.theme.runtime import token_int
+from psi6.ui._clear_action import ClearAction
 from psi6.ui.icon import token_color
 
 
@@ -25,9 +26,9 @@ class SearchField(QLineEdit):
         super().__init__(parent)
         self.setObjectName("psi6SearchField")
         self.setPlaceholderText(placeholder)
-        self.setClearButtonEnabled(True)
         self._leading = QAction(self)
         self.addAction(self._leading, QLineEdit.ActionPosition.LeadingPosition)
+        self._clear = ClearAction(self)
         self.textChanged.connect(self.query_changed.emit)
         self._sync_leading()
 
@@ -39,6 +40,7 @@ class SearchField(QLineEdit):
     def changeEvent(self, event) -> None:
         super().changeEvent(event)
         self._sync_leading()
+        self._clear.sync()
 
     def _sync_leading(self) -> None:
         pix = pixmap_for(

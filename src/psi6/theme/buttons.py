@@ -338,7 +338,7 @@ QPushButton:disabled {{ color: {t.color_disabled}; }}"""
         return f"""\
 QPushButton {{
     text-align: left;
-    font-weight: 600;
+    font-weight: {title_w};
     background: transparent;
     border: none;
     padding: 4px 0;
@@ -393,7 +393,7 @@ QPushButton {{
 }}
 {tone_rules}
 QPushButton:hover {{ border-color: {t.color_primary}; color: {t.color_text}; }}
-QPushButton:checked {{ background: {t.color_info}; color: {t.color_on_info}; border: none; }}
+QPushButton:checked {{ background: {t.color_selected}; color: {mix_hex(t.color_primary, t.color_text, 0.30)}; border: none; }}
 QPushButton:disabled {{ color: {t.color_disabled}; background: {t.color_bg}; border-color: {t.color_border_subtle}; }}"""
     if kind == "psi6NavItem":
         # 选中项：``color_selected`` 填充 + 左侧主色竖条 + 主色图标（02 §2、D11）。

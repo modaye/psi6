@@ -54,7 +54,7 @@ jobs:
           python scripts/check_dist.py
           WHEEL=$(ls dist/psi6-*.whl | head -1)
           SDIST=$(ls dist/psi6-*.tar.gz | head -1)
-          uv run --isolated --no-project --with "$WHEEL" python -c "import psi6, sys; assert 'psi6.ui' not in sys.modules; from psi6 import App, Tokens; assert Tokens.light().color_bg == '#faf9f7'"
+          uv run --isolated --no-project --with "$WHEEL" python -c "import psi6, sys; assert 'psi6.ui' not in sys.modules; from psi6 import App, Tokens; assert Tokens.light().color_bg == '#f6f4f1'"
           uv run --isolated --no-project --with "$WHEEL" python -c "from psi6.ui import DataTable; from psi6 import App; assert DataTable and App"
           uv run --isolated --no-project --with "$WHEEL" python -m psi6 catalog --json >/tmp/psi6-catalog.json
           uv run --isolated --no-project --with "$WHEEL" python -m psi6 theme light --check

@@ -54,6 +54,11 @@ _RULES: dict[str, tuple[str, str]] = {
         "路径无法检查",
         "传入存在的目录或 .py 文件；目录会递归检查。",
     ),
+    "PSI008": (
+        "销毁或摘除可见控件前没有先 hide()",
+        "先 widget.hide() 再 setParent(None) / deleteLater()；"
+        "可见控件失去父级会立刻变成顶级窗口闪现。高频更新优先复用格位。",
+    ),
 }
 
 _QT_WIDGETS = {"QApplication": "PSI001", "QFileDialog": "PSI003"}
@@ -145,6 +150,76 @@ def _private_imports(node: ast.ImportFrom | ast.Import) -> Iterator[ast.AST]:
                 yield alias
 
 
+def _receiver_key(node: ast.AST) -> str:
+    """接收者的源码文本，用来在同一作用域里匹配 hide / show / 销毁是否同一对象。"""
+
+    try:
+        return ast.unparse(node)
+    except Exception:  # 极端节点退化为不匹配，不误报
+        return ""
+
+
+def _scan_lifecycle_scope(scope: ast.AST, aliases: _Aliases, filename: str) -> list[Finding]:
+    """扫描单个作用域内的语句顺序，返回 PSI008 发现。"""
+
+    hidden: set[str] = set()
+    shown: set[str] = set()
+    found: list[Finding] = []
+
+    def visit(stmt: ast.AST) -> None:
+        if isinstance(stmt, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            return  # 嵌套作用域单独分析
+        if isinstance(stmt, ast.Expr) and isinstance(stmt.value, ast.Call):
+            call = stmt.value
+            if isinstance(call.func, ast.Attribute):
+                attr = _last_name(call.func, aliases)
+                key = _receiver_key(call.func.value)
+                if key:
+                    if attr == "hide":
+                        hidden.add(key)
+                    elif attr == "show" or (
+                        attr == "setVisible"
+                        and call.args
+                        and isinstance(call.args[0], ast.Constant)
+                        and call.args[0].value is True
+                    ):
+                        shown.add(key)
+                    elif attr == "setParent" and call.args:
+                        arg = call.args[0]
+                        is_none = isinstance(arg, ast.Constant) and arg.value is None
+                        if is_none and key not in hidden:
+                            found.append(_finding(call, "PSI008", path=filename))
+                    elif attr == "deleteLater" and key in shown and key not in hidden:
+                        found.append(_finding(call, "PSI008", path=filename))
+        for child in ast.iter_child_nodes(stmt):
+            if isinstance(child, ast.stmt):
+                visit(child)
+            elif isinstance(child, ast.ExceptHandler):
+                for inner in child.body:
+                    visit(inner)
+
+    for stmt in getattr(scope, "body", []):
+        visit(stmt)
+    return found
+
+
+def _lifecycle_findings(tree: ast.AST, aliases: _Aliases, filename: str) -> Iterator[Finding]:
+    """PSI008：可见控件的生命周期纪律。
+
+    按函数作用域内的语句顺序追踪同一接收者：
+    ``setParent(None)`` 前必须已 ``hide()``；``deleteLater()`` 的接收者若在本
+    作用域里被 ``show()`` / ``setVisible(True)`` 过，销毁前也必须先 ``hide()``。
+    从未显示的探针控件和 QObject（菜单 exec 后销毁等）不受影响。
+    """
+
+    scopes = [tree]
+    scopes.extend(
+        node for node in ast.walk(tree) if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+    )
+    for scope in scopes:
+        yield from _scan_lifecycle_scope(scope, aliases, filename)
+
+
 def check_source(source: str, *, filename: str = "<string>") -> list[Finding]:
     """检查一段源码。语法错误也作为一条 ``PSI000`` 返回。"""
 
@@ -212,6 +287,7 @@ def check_source(source: str, *, filename: str = "<string>") -> list[Finding]:
             # 通过 ``QtWidgets.QApplication`` 这类限定名调用时，根名字是模块名。
             rule = _QT_WIDGETS.get(attr) or _QT_CORE[attr]
             findings.append(_finding(node, rule, path=filename))
+    findings.extend(_lifecycle_findings(tree, aliases, filename))
     return sorted(findings)
 
 

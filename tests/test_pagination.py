@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QLabel, QPushButton, QToolButton
+from PySide6.QtWidgets import QLabel, QPushButton, QToolButton, QWidget
 from pytestqt.qtbot import QtBot
 
 from psi6.ui.pagination import Pagination, page_window
@@ -24,6 +24,8 @@ def _marks(pager: Pagination) -> list[str]:
         item = layout.itemAt(index)
         assert item is not None
         widget = item.widget()
+        if widget is None or widget.isHidden():
+            continue
         if isinstance(widget, QLabel):
             marks.append(widget.text())
         elif isinstance(widget, QToolButton):
@@ -64,3 +66,20 @@ def test_shrinking_the_total_clamps_the_current_page(qtbot: QtBot) -> None:
     assert pager.current() == 6
     assert seen == [6]
     assert _marks(pager) == ["上一页", "1", "2", "3", "4", "5", "6", "下一页"]
+
+
+def test_paging_reuses_slots_without_rebuilding(qtbot: QtBot) -> None:
+    """翻页不重建：格位常驻、箭头按钮是同一实例，结束后无孤儿顶级窗口残留。"""
+
+    pager = Pagination(12)
+    qtbot.addWidget(pager)
+    layout = pager.layout()
+    assert layout is not None
+    count = layout.count()
+    prev, next_ = pager.findChildren(QToolButton)
+    pager.set_current(6)
+    pager.set_current(12)
+    assert layout.count() == count  # 格位不销毁重建
+    assert pager.findChildren(QToolButton)[0] is prev
+    assert pager.findChildren(QToolButton)[-1] is next_
+    assert all(w.parentWidget() is not None for w in pager.findChildren(QWidget))

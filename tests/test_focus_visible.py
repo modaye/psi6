@@ -78,7 +78,7 @@ def test_mouse_focus_is_unmarked_and_keyboard_focus_is_marked(qtbot: QtBot, tmp_
         image = host.grab().toImage()
         ratio = image.devicePixelRatio()
         origin = widget.mapTo(host, QPoint(0, 0))
-        x = int((origin.x() + 1) * ratio)
+        x = int(origin.x() * ratio)
         y = int((origin.y() + widget.height() / 2) * ratio)
         return image.pixelColor(x, y).name().lower()
 

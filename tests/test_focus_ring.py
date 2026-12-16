@@ -12,8 +12,17 @@ from psi6.theme.apply import build_stylesheet, psi6_button_stylesheet
 from psi6.theme.tokens import Tokens
 from psi6.ui.buttons import ghost_button, primary_button
 
-_RING = f"border: {Tokens.light().resolve_states().focus_ring_width}px solid"
+_RING = (
+    f"border: {Tokens.light().resolve_states().focus_ring_width}px solid "
+    f"{Tokens.light().resolve_states().color_focus}"
+)
 _FOCUS_KEY = "psi6FocusRingEnabled"
+
+
+_DARK_RING = (
+    f"border: {Tokens.dark().resolve_states().focus_ring_width}px solid "
+    f"{Tokens.dark().resolve_states().color_focus}"
+)
 
 
 def _focus_block(css: str, selector: str) -> str:
@@ -139,12 +148,12 @@ def test_set_focus_ring_restyles_global_and_themed_buttons(qtbot: QtBot, tmp_pat
 
     app.set_theme("dark")
     assert app.focus_ring is False
-    assert _RING not in app.qt_app.styleSheet()
+    assert _DARK_RING not in app.qt_app.styleSheet()
     assert primary.styleSheet() == ""
 
     app.set_focus_ring(True)
     assert app.focus_ring is True
-    assert _RING in app.qt_app.styleSheet()
+    assert _DARK_RING in app.qt_app.styleSheet()
     css = app.qt_app.styleSheet()
     primary_focus = css.split('QPushButton#psi6Primary:focus[psi6KbdFocus="1"]', 1)[1]
     assert "border-color:" in primary_focus.split("}", 1)[0]
