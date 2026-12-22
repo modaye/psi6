@@ -11,8 +11,8 @@
 
 from __future__ import annotations
 
-import subprocess
 import json
+import subprocess
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -594,7 +594,9 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(cases, ensure_ascii=False, indent=2))
         else:
             for case in cases:
-                print(f"{case['id']:<16} {case['category']}: {case['title']} — {case['description']}")
+                print(
+                    f"{case['id']:<16} {case['category']}: {case['title']} — {case['description']}"
+                )
         return 0
     app = App("psi6-gallery", theme="light")
     _ = app.qt_app  # 先确保 QApplication 与 token 就绪，品牌图标才能取到正确反色

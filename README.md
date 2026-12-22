@@ -1,24 +1,24 @@
-﻿# psi6
+# psi6
 
-缁欑紪鐮?Agent 鐢ㄧ殑 PySide6 妗岄潰妗嗘灦锛氳繍琛屾椂銆佸悗鍙颁换鍔°€丳ython 涓婚涓庣獥鍙ｅ澹炽€傛柊绐楀彛鐢?`Workspace` 鏀惧伐鍏锋爮銆侀潰鍖呭睉鍜屽乏鍙虫爮锛堟爮鍙樉闅愶紝甯冨眬鍙寔涔呭寲锛夛紱澶氫唤鏂囨。鐢?`TabView` 鐨勬爣绛鹃〉锛涚粨鏋滅敤 `DataTable` 鎺掑簭绛涢€夛紱鍙傛暟鐢?`pydantic_form`锛屾牎楠岄敊璇暀鍦ㄥ瓧娈典笅锛涗晶鏍忔崲椤电敤 `AppShell`銆?
+给编码 Agent 用的 PySide6 桌面框架：运行时、后台任务、Python 主题与窗口外壳。新窗口用 `Workspace` 放工具栏、面包屑和左右栏（栏可显隐，布局可持久化）；多份文档用 `TabView` 的标签页；结果用 `DataTable` 排序筛选；参数用 `pydantic_form`，校验错误留在字段下；侧栏换页用 `AppShell`。
 
-> **鐘舵€?*锛?.8.0銆傛牴鍖呭叕寮€鍏ュ彛锛坄psi6.api.STABLE`锛夊湪 0.x 鍐呰亴璐ｄ笉鍙橈紱鎺т欢灞傦紙`psi6.ui`锛夊彲鐢ㄤ絾涓嶉€愪釜鎵胯绋冲畾绾у埆銆傞粯璁よ壊鏉垮凡瀹氫负鐭冲ⅷ閾滐紝瀛楁鍚嶇ǔ瀹氾紝鍙€夌毊鑲や粛鐢ㄥ悓涓€缁勫瓧娈点€?.8.0 鏂板娴姩浜や簰锛坄FloatingButton` / `DesktopFloatIcon` / `RadialMenu`锛変笌鍏变韩鍔ㄤ綔灞傦紙`ActionSpec` / `ActionStore`锛夈€傝瑙併€岀ǔ瀹氳竟鐣屻€嶃€?
+> **状态**：0.8.0。根包公开入口（`psi6.api.STABLE`）在 0.x 内职责不变；控件层（`psi6.ui`）可用但不逐个承诺稳定级别。默认色板已定为石墨铜，字段名稳定，可选皮肤仍用同一组字段。0.8.0 新增浮动交互（`FloatingButton` / `DesktopFloatIcon` / `RadialMenu`）与共享动作层（`ActionSpec` / `ActionStore`）。详见「稳定边界」。
 
-## 瑕佹眰涓庢敮鎸佸钩鍙?
+## 要求与支持平台
 
-- **Python**锛氣墺 3.13銆侰I 鍦?3.13 涓婅窇 Windows銆乁buntu銆乵acOS锛屽苟鍦?Ubuntu 涓婂彟璺?3.14銆傚皻鏈湪 3.14 涓婂仛杩囨闈㈣瑙夐獙鏀躲€?
-- **渚濊禆**锛歚pyside6>=6.8`銆乣pydantic>=2.11`锛圦t 鏄緝澶х殑浜岃繘鍒朵緷璧栵紝棣栨瀹夎浼氭媺鍙栧搴斿钩鍙扮殑 wheel锛?
-- **宸查獙璇?*锛歐indows 鏈満锛屽父瑙?DPI
-- **寰呰ˉ楠岃瘉**锛歮acOS銆丩inux锛屼互鍙婇珮 DPI锛?50%+锛夌缉鏀锯€斺€斾氦浜掍笌瑙嗚灏氭湭鍦ㄨ繖浜涚幆澧冨畬鏁磋窇杩囥€侰I 宸插湪涓夊钩鍙版墽琛?wheel 鍐掔儫娴嬭瘯锛屼絾鍔熻兘/瑙嗚楠岃瘉寰呰ˉ銆?
+- **Python**：≥ 3.13。CI 在 3.13 上跑 Windows、Ubuntu、macOS，并在 Ubuntu 上另跑 3.14。尚未在 3.14 上做过桌面视觉验收。
+- **依赖**：`pyside6>=6.8`、`pydantic>=2.11`（Qt 是较大的二进制依赖，首次安装会拉取对应平台的 wheel）
+- **已验证**：Windows 本机，常规 DPI
+- **待补验证**：macOS、Linux，以及高 DPI（150%+）缩放——交互与视觉尚未在这些环境完整跑过。CI 已在三平台执行 wheel 冒烟测试，但功能/视觉验证待补。
 
-## 瀹夎
+## 安装\r\n\r\n`powershell\r\npip install psi6\r\npython -m psi6 gallery\r\n`\r\n
 
 ```powershell
 pip install psi6
-python -m psi6 gallery
+python -m psi6 kit
 ```
 
-## 5 鍒嗛挓蹇€熷紑濮?
+## 5 分钟快速开始
 
 ```python
 from psi6 import App, DesktopWindow
@@ -27,60 +27,60 @@ from psi6.ui.workspace import Workspace
 from psi6.ui.data_table import DataTable
 
 app = App("demo")
-window = DesktopWindow(title="婕旂ず")
+window = DesktopWindow(title="演示")
 work = Workspace()
-work.set_crumbs(["鏂囦欢", "绱㈠紩"])
-work.toolbar.add_primary(primary_button("寮€濮?))
-work.toolbar.add_secondary(ghost_button("鍙栨秷"))
+work.set_crumbs(["文件", "索引"])
+work.toolbar.add_primary(primary_button("开始"))
+work.toolbar.add_secondary(ghost_button("取消"))
 table = DataTable(("name", "value"))
-table.set_rows([{"name": "璁板綍", "value": 1}])
+table.set_rows([{"name": "记录", "value": 1}])
 work.set_pane("center", table)
 window.set_body(work)
 raise SystemExit(app.run(window))
 ```
 
-寮€濮嬪拰鍙栨秷鏄垎寮€鐨勬寜閽€傝繘搴︽病鏈夋寚瀹氫綅缃椂锛岀敤 `StatusProgress(window.statusBar())`銆備笉瑕佹妸寮€濮嬨€佸彇娑堝拰杩涘害鎺掓垚涓€琛屻€?
+开始和取消是分开的按钮。进度没有指定位置时，用 `StatusProgress(window.statusBar())`。不要把开始、取消和进度排成一行。
 
-浠?`python -m psi6 gallery` 鎵撳紑缁熶竴绀轰緥鍏ュ彛锛氭寜鍏ラ棬銆佷换鍔°€佺粍浠跺拰鍦烘櫙娴忚锛屽苟鐩存帴鍚姩鍙繍琛岀ず渚嬨€俙python -m psi6 kit` 淇濈暀涓虹粍浠朵笌涓婚宸ヤ綔鍙帮紱`python -m psi6` 浠嶆墦寮€鏂囦欢绱㈠紩绀轰緥锛岀敤鏉ョ湅浠诲姟鐢熷懡鍛ㄦ湡缁勫悎锛屼笉鏄澶嶅埗鐨勮涓氭ā鏉裤€?
+组件目录里先看 **壳**、**检查**、**密度**。`python -m psi6` 打开文件索引，用来看开始、取消、状态栏进度和日志怎么接在一起，不是要复制的行业模板。
 
-Agent 鎺ㄨ崘璺緞锛氬厛杩愯 `python -m psi6 catalog --json` 鏌ュ叕寮€鎺т欢涓庡鍏ヨ矾寰勶紝鍐嶇敤 gallery 涓殑渚嬪瓙纭缁勫悎鏂瑰紡锛涘啓瀹屽悗杩愯 `python -m psi6 check <鐩綍>` 妫€鏌ョ洿鎺ュ垱寤?`QApplication`銆佹墜鍐?`QThread`銆佽皟鐢?`QFileDialog`銆佸唴鑱?QSS 绛夋鏋剁害鏉熴€俙python -m psi6 theme --check` 妫€鏌ュ唴缃富棰樺姣斿害锛宍--json` 杈撳嚭 token 鍜岃瘖鏂€?
+`python -m psi6 gallery 打开统一示例入口；python -m psi6 kit 保留为组件工作台，默认命令仍打开文件索引示例。\r\n\r\nAgent 路径：先用 catalog --json 查控件，再看 gallery 示例，完成后用 check <目录> 检查约束。\r\n\r\npython -m psi6 catalog --json` 输出全部公开控件、构造参数和适用场景，Agent 不必读源码就能选控件。`python -m psi6 check <目录>` 检查业务代码有没有直接创建 `QApplication`、手写 `QThread`、调用 `QFileDialog` 或写内联 QSS。`python -m psi6 theme --check` 检查内置主题的对比度，`--json` 输出 token 和诊断。
 
-娴呰壊鍜屾繁鑹叉槸鍚屼竴濂楃煶澧ㄩ摐銆傜敾甯冩殩鐧芥垨鏆栫偔锛屼富鑹叉槸閾滐紝鎴愬姛鏄豢銆俙style` 鍙€?`modern` 鎴?`compact`銆?
+浅色和深色是同一套石墨铜。画布暖白或暖炭，主色是铜，成功是绿。`style` 只选 `modern` 或 `compact`。
 
-## 澶栬
+## 外观
 
-`python -m psi6 gallery` 鎵撳紑缁熶竴绀轰緥鐩綍锛沗python -m psi6 kit` 鎵撳紑缁勪欢涓庝富棰樺伐浣滃彴銆傛祬鑹茬敾甯冩槸鏆栫櫧锛岄摐鍙敤鍦ㄤ富鎿嶄綔銆佺劍鐐瑰拰閫変腑涓娿€傛繁鑹叉槸鍚屼竴濂楄鑹层€?
+`python -m psi6 kit` 打开样例。浅色画布是暖白，铜只用在主操作、焦点和选中上。深色是同一套角色。
 
-![娴呰壊姒傝](docs/images/showroom-light.png)
+![浅色概览](docs/images/showroom-light.png)
 
-![娣辫壊姒傝](docs/images/showroom-dark.png)
+![深色概览](docs/images/showroom-dark.png)
 
-鎸夐挳銆佽緭鍏ャ€佸弽棣堝拰鎶藉眽锛?
+按钮、输入、反馈和抽屉：
 
-![鎸夐挳](docs/images/buttons.png)
+![按钮](docs/images/buttons.png)
 
-![杈撳叆](docs/images/inputs.png)
+![输入](docs/images/inputs.png)
 
-![鍙嶉](docs/images/feedback.png)
+![反馈](docs/images/feedback.png)
 
-![鎶藉眽](docs/images/drawer.png)
+![抽屉](docs/images/drawer.png)
 
-## 绋冲畾杈圭晫锛?.7.0锛?
+## 稳定边界（0.7.0）
 
-| 灞?| 鍏煎 |
+| 层 | 兼容 |
 | --- | --- |
-| `psi6.api.STABLE` | 0.x 鍐呰亴璐ｄ笉鍙樸€傛柊澧炲弬鏁板甫榛樿鍊笺€傚悕鍗曞彉灏戞椂蹇呴』鍏堝啓 `MIGRATION.md` |
-| `psi6.ui` | 鍏紑鍙敤锛屼笉閫愪釜鎵胯绋冲畾 |
-| `psi6.runtime` | 浠ユ枃妗ｉ噷鐨勫叕寮€鍏ュ彛涓哄噯銆傚唴閮ㄦā鍧椾笉淇濊瘉鍏煎 |
-| `_` 寮€澶寸殑妯″潡 | 鍐呴儴瀹炵幇锛屼笉瑕佷緷璧?|
+| `psi6.api.STABLE` | 0.x 内职责不变。新增参数带默认值。名单变少时必须先写 `MIGRATION.md` |
+| `psi6.ui` | 公开可用，不逐个承诺稳定 |
+| `psi6.runtime` | 以文档里的公开入口为准。内部模块不保证兼容 |
+| `_` 开头的模块 | 内部实现，不要依赖 |
 
-- 鏍瑰寘鍙鍑?`psi6.api.STABLE` 鍚嶅崟锛歚App`銆乣TaskRunner`銆乣TaskHandle`銆乣TaskStatus`銆乣JobOutcome`銆乣Theme`銆乣Tokens`銆乣contrast_notes`銆乣DesktopWindow`銆乣TitleBar`銆乣TrayIcon`銆傚叾瀹冩帶浠朵粠 `psi6.ui` 瀵煎叆銆?
-- 涓婚 `Tokens` 鐨勫瓧娈靛悕涓?`Theme` 瀛愮被鎺ュ彛鏄ǔ瀹氬绾︺€傞粯璁よ壊鏉垮畾涓虹煶澧ㄩ摐锛涘彲閫夌毊鑲や粛鐢ㄥ悓涓€缁勫瓧娈佃鐩栦富鑹层€?
-- 鐮村潖鎬у彉鏇村啓鍏?`MIGRATION.md` 骞跺崌涓€涓鐗堟湰銆?
+- 根包只导出 `psi6.api.STABLE` 名单：`App`、`TaskRunner`、`TaskHandle`、`TaskStatus`、`JobOutcome`、`Theme`、`Tokens`、`contrast_notes`、`DesktopWindow`、`TitleBar`、`TrayIcon`。其它控件从 `psi6.ui` 导入。
+- 主题 `Tokens` 的字段名与 `Theme` 子类接口是稳定契约。默认色板定为石墨铜；可选皮肤仍用同一组字段覆盖主色。
+- 破坏性变更写入 `MIGRATION.md` 并升一个次版本。
 
-## 涓€椤电獥鍙?
+## 一页窗口
 
-榛樿鐢?Qt 鏍囬鏍忋€傚彧鏈夋槑纭姹傛棤杈规鏃舵墠浼?`frameless=True`銆?
+默认用 Qt 标题栏。只有明确要求无边框时才传 `frameless=True`。
 
 ```python
 from psi6 import App, DesktopWindow
@@ -89,21 +89,21 @@ from psi6.ui.data_table import DataTable
 from psi6.ui.workspace import Workspace
 
 app = App("demo")
-window = DesktopWindow(title="婕旂ず")
+window = DesktopWindow(title="演示")
 work = Workspace()
-work.set_crumbs(["鏂囦欢", "绱㈠紩"])
-work.toolbar.add_primary(primary_button("寮€濮?))
-work.toolbar.add_secondary(ghost_button("鍙栨秷"))
+work.set_crumbs(["文件", "索引"])
+work.toolbar.add_primary(primary_button("开始"))
+work.toolbar.add_secondary(ghost_button("取消"))
 table = DataTable(("name", "value"))
-table.set_rows([{"name": "璁板綍", "value": 1}])
+table.set_rows([{"name": "记录", "value": 1}])
 work.set_pane("center", table)
 window.set_body(work)
 raise SystemExit(app.run(window))
 ```
 
-寮€濮嬪拰鍙栨秷鏄垎寮€鐨勬寜閽€傝繘搴︽病鏈夋寚瀹氫綅缃椂锛岀敤 `StatusProgress(window.statusBar())`銆備笉瑕佹妸寮€濮嬨€佸彇娑堝拰杩涘害鎺掓垚涓€琛屻€?
+开始和取消是分开的按钮。进度没有指定位置时，用 `StatusProgress(window.statusBar())`。不要把开始、取消和进度排成一行。
 
-鍙傛暟琛ㄧ敱妯″瀷鐢熸垚銆俙group` 鍑哄垎缁勬爣棰橈紝`search` 璁╅€夐」鍙互杈撳叆绛涢€夈€傛帶浠惰兘鎺ュ彈鐨勫€间粛浠ユā鍨嬫牎楠屼负鍑嗭紝閿欒鏂囧瓧鐣欏湪璇ュ瓧娈典笅銆?
+参数表由模型生成。`group` 出分组标题，`search` 让选项可以输入筛选。控件能接受的值仍以模型校验为准，错误文字留在该字段下。
 
 ```python
 from pydantic import BaseModel, Field
@@ -114,20 +114,20 @@ class Scan(BaseModel):
         default=1,
         gt=0,
         le=10,
-        description="鏁伴噺",
-        json_schema_extra={"group": "鎵弿"},
+        description="数量",
+        json_schema_extra={"group": "扫描"},
     )
 
 form = pydantic_form(Scan)
 ```
 
-## 鍚庡彴浠诲姟
+## 后台任务
 
-鐣岄潰鍙睍绀猴紝鎵ц鍦?`TaskRunner`銆俙cancel()` 鍙彂鍑鸿姹傦紝缁撴潫鐪?`TaskHandle.status`銆傚叧鎺夌獥鍙ｄ笉浼氬彇娑堜换鍔★紝搴旂敤閫€鍑烘椂鎵嶆敹灏俱€?
+界面只展示，执行在 `TaskRunner`。`cancel()` 只发出请求，结束看 `TaskHandle.status`。关掉窗口不会取消任务，应用退出时才收尾。
 
 ```python
 def run_job(*, on_progress, is_cancelled) -> str:
-    on_progress(1, 1, "瀹屾垚")
+    on_progress(1, 1, "完成")
     if is_cancelled():
         raise InterruptedError
     return "ok"
@@ -140,9 +140,9 @@ handle = app.runner.submit(
 handle.cancel()
 ```
 
-鍚屼竴妲借繕鍦ㄨ窇鏃讹紝鐢?`exclusive="batch"`銆傝鎸′笅璧?`on_busy`锛屾寜閽仮澶嶈蛋 `on_finished`銆俙on_failed` 鍙互鍙帴璇存槑鏂囧瓧锛屼篃鍙互鍐嶆帴鍘熷紓甯稿拰鍫嗘爤锛堢涓夊弬鏁帮級銆傚伐浣滃嚱鏁颁换鎰忔繁搴﹀啓鏃ュ織鐢?`psi6.runtime.logs.task_log`銆傛彁浜ょ嚎绋嬩笂鐨?`ContextVar` 浼氳繘杩欐浠诲姟锛涗换鍔￠噷鍐嶅紑鐨勭嚎绋嬬敤 `psi6.runtime.logs.capture_task_context().run(fn)`銆?
+同一槽还在跑时，用 `exclusive="batch"`。被挡下走 `on_busy`，按钮恢复走 `on_finished`。`on_failed` 可以只接说明文字，也可以再接原异常和堆栈（第三参数）。工作函数任意深度写日志用 `psi6.runtime.logs.task_log`。提交线程上的 `ContextVar` 会进这次任务；任务里再开的线程用 `psi6.runtime.logs.capture_task_context().run(fn)`。
 
-鏃ュ織鏈変袱绉嶃€傝绛涢€夌敤 `LogPanel`銆傝鎺ュ埌鏍囧噯搴?logging锛?
+日志有两种。要筛选用 `LogPanel`。要接到标准库 logging：
 
 ```python
 import logging
@@ -152,11 +152,11 @@ console = LogConsole()
 logging.getLogger("myapp").addHandler(console.handler())
 ```
 
-`LogConsole` 鎶婅褰曠暀鍦ㄦ帶浠堕噷锛屽垏鎹富棰樻椂鏁寸墖鎸夋柊閰嶈壊閲嶇敾銆?
+`LogConsole` 把记录留在控件里，切换主题时整片按新配色重画。
 
-## 涓婚
+## 主题
 
-涓婚鏄?`Theme` 鐨勫瓙绫汇€俙base` 閫?`light`銆乣dark` 鎴?`auto`锛宍style` 閫?`modern` 鎴?`compact`銆傚叾浣欑被灞炴€у繀椤绘槸 `Tokens` 鐨勫瓧娈碉紝鍐欓敊浼氬湪鍔犺浇鏃舵姏閿欍€傚姣斿害涓嶈冻鍙繑鍥炶鏄庯紝涓嶉樆姝㈠姞杞姐€?
+主题是 `Theme` 的子类。`base` 选 `light`、`dark` 或 `auto`，`style` 选 `modern` 或 `compact`。其余类属性必须是 `Tokens` 的字段，写错会在加载时抛错。对比度不足只返回说明，不阻止加载。
 
 ```python
 from psi6 import Theme, contrast_notes
@@ -170,90 +170,90 @@ app = App("demo", theme=Desk)
 contrast_notes(app.tokens)
 ```
 
-`base = "auto"` 璺熼殢绯荤粺娴呰壊/娣辫壊銆傜粰鍑?`light` / `dark` 涓や釜鍙樹綋鏃堕厤鑹插彇褰撳墠鏂规閭ｄ竴浠斤紝鏈被鏄惧紡鍐欑殑 `style` 鍜?token 瑕嗙洊鍘嬪湪瀹冧笂闈細
+`base = "auto"` 跟随系统浅色/深色。给出 `light` / `dark` 两个变体时配色取当前方案那一份，本类显式写的 `style` 和 token 覆盖压在它上面：
 
 ```python
 class Desk(Theme):
     name = "desk"
     base = "auto"
-    light = DeskLight   # Theme 瀛愮被銆佸疄渚嬫垨 Tokens
+    light = DeskLight   # Theme 子类、实例或 Tokens
     dark = DeskDark
     style = "compact"
 ```
 
-`App` 鏀跺埌绯荤粺鏂规鍙樺寲鏃讹紝`"auto"` 鍜岃繖绫讳富棰樺璞￠兘浼氶噸濂楋紱`base` 鍥哄畾涓?`light` / `dark` 鐨勪富棰樹笉鍙楀奖鍝嶃€?
+`App` 收到系统方案变化时，`"auto"` 和这类主题对象都会重套；`base` 固定为 `light` / `dark` 的主题不受影响。
 
-鐘舵€佽壊涓嶅繀閫愪釜鍐欍€俙color_pressed`銆乣color_selected`銆乣color_primary_hover`銆乣color_primary_pressed`銆乣color_danger_hover`銆乣color_danger_pressed` 鐣欑┖鏃剁敱鍩虹鑹叉帹瀵硷細鎸変笅姣旀偓鍋滃姣旀洿寮猴紝閫変腑鏄富鑹茬殑娴呭簳銆傚彧鏀?`color_primary` 涔熶細寰楀埌閰嶅鐨勬偓鍋滃拰鎸変笅鑹诧紱闇€瑕佺壒娈婃晥鏋滄椂鍐嶅啓鍊艰鐩栥€傚窘鏍囩敤鐨?`color_*_tint` / `color_*_ink` 鍚屾牱鐢辨垚鍔熴€佽鍛娿€佷俊鎭€佸嵄闄╄壊鎺ㄥ锛氭祬搴曟贩鍏ヨ〃闈㈣壊锛屽瓧鑹叉贩鍏ユ鏂囪壊銆?
+状态色不必逐个写。`color_pressed`、`color_selected`、`color_primary_hover`、`color_primary_pressed`、`color_danger_hover`、`color_danger_pressed` 留空时由基础色推导：按下比悬停对比更强，选中是主色的浅底。只改 `color_primary` 也会得到配套的悬停和按下色；需要特殊效果时再写值覆盖。徽标用的 `color_*_tint` / `color_*_ink` 同样由成功、警告、信息、危险色推导：浅底混入表面色，字色混入正文色。
 
-涓庝富棰樻ā鍧楀悓鐩綍鐨?`icons/search.svg` 浼氳鐩栧悓鍚嶅浘鏍囥€俙psi6.theme.builtin_themes()` 鍒楀嚭闅忓寘鎻愪緵鐨勪富棰樸€俙python -m psi6 theme` 鍒楀嚭涓婚锛宍python -m psi6 theme obsidian --check` 妫€鏌ュ姣斿害锛堥€€鍑虹爜 0 鏃犻棶棰樸€? 鏈夎瘖鏂€? 鏃犳硶鍔犺浇锛夛紝鍔?`--json` 杈撳嚭鍏ㄩ儴 token 涓庤瘖鏂€傝嚜瀹氫箟涓婚鐢?`妯″潡:绫诲悕`銆?
+与主题模块同目录的 `icons/search.svg` 会覆盖同名图标。`psi6.theme.builtin_themes()` 列出随包提供的主题。`python -m psi6 theme` 列出主题，`python -m psi6 theme obsidian --check` 检查对比度（退出码 0 无问题、1 有诊断、2 无法加载），加 `--json` 输出全部 token 与诊断。自定义主题用 `模块:类名`。
 
-## 榛樿琛屼负
+## 默认行为
 
-榛樿鍙互澶氬紑锛屼篃涓嶅啓绐楀彛浣嶇疆銆傞渶瑕佹椂鍐嶆墦寮€锛?
+默认可以多开，也不写窗口位置。需要时再打开：
 
 ```python
 app.run(window, tray=True, single_instance=True, restore_geometry=True)
 ```
 
-閰嶇疆鍒嗗洓澶勶細杩涚▼鍜岀幆澧冨彉閲忕敤搴旂敤鑷繁鐨?pydantic-settings锛涚▼搴忓弬鏁扮敤 `load_config` / `save_config`锛涗笂娆¤矾寰勭敤 `remember_path` / `recalled_path`锛涗富棰橀€夋嫨鍙湁 `App(..., remember_theme=True)` 鎵嶅啓 `theme.json`銆傝〃鍗曞洖濉敤 `form.restore(model)`锛屾湡闂翠笉閫愬瓧娈靛彂淇″彿銆傝矾寰勪繚瀛樻帴 `path_edited`锛屽嵆鏃舵牎楠屾墠鐢?`path_changed`銆傚涓矾寰勭敤鍒嗗彿鍒嗛殧銆?
+配置分四处：进程和环境变量用应用自己的 pydantic-settings；程序参数用 `load_config` / `save_config`；上次路径用 `remember_path` / `recalled_path`；主题选择只有 `App(..., remember_theme=True)` 才写 `theme.json`。表单回填用 `form.restore(model)`，期间不逐字段发信号。路径保存接 `path_edited`，即时校验才用 `path_changed`。多个路径用分号分隔。
 
-閰嶇疆鏂囦欢鎹熷潖鏃剁敤妯″瀷榛樿鍊笺€傜獥鍙ｅ嚑浣曟崯鍧忔椂淇濇寔璋冪敤鏂圭粰鐨勫昂瀵搞€傜郴缁熸病鏈夋墭鐩樻椂锛宍tray=True` 涓嶉樆姝㈠叧闂獥鍙ｅ拰閫€鍑鸿繘绋嬨€俙float_ball=True` 浼氬湪灞忓箷涓婄暀涓€涓彲鎷栧姩鐨勫渾鏍囷紝鍏抽棴涓荤獥鍙ｆ敼涓洪殣钘忥紝鍗曞嚮鍦嗘爣鍐嶆墦寮€銆?
+配置文件损坏时用模型默认值。窗口几何损坏时保持调用方给的尺寸。系统没有托盘时，`tray=True` 不阻止关闭窗口和退出进程。`float_ball=True` 会在屏幕上留一个可拖动的圆标，关闭主窗口改为隐藏，单击圆标再打开。
 
-## 涓婚閫夋嫨
+## 主题选择
 
-杩愯涓垏鎹㈢敤 `set_theme`锛宍theme_name` 璇诲綋鍓嶆爣璇嗐€傚瓧绗︿覆鏃㈠彲浠ユ槸鏂规锛屼篃鍙互鏄敞鍐岃繃鐨勪富棰樺悕銆?
+运行中切换用 `set_theme`，`theme_name` 读当前标识。字符串既可以是方案，也可以是注册过的主题名。
 
 ```python
 app.set_theme("auto")        # light / dark / auto
-app.set_theme("obsidian")    # 鍐呯疆涓婚鍚?
-app.set_theme(MyBrand)       # Theme 绫讳細鑷姩鐧昏鍚嶅瓧
+app.set_theme("obsidian")    # 内置主题名
+app.set_theme(MyBrand)       # Theme 类会自动登记名字
 
 App("demo", theme="light", theme_choices=[MyBrand, Mono])
 ```
 
-`remember_theme=True` 鏃?`set_theme` 鎶婂悕瀛楀啓杩?`theme.json`锛屼笅娆″惎鍔ㄨ鐩?`theme` 鍙傛暟銆傚彲鎭㈠鐨勫彧鏈夋敞鍐岃繃鐨勪富棰橈紙鍐呯疆涓婚銆乣theme_choices`銆乣theme` 涓?`set_theme` 鐢ㄨ繃鐨?`Theme`锛夛紱`Tokens` 娌℃湁鍚嶅瓧锛屼笉鍐欓厤缃€俙theme.json` 琚敼鎴愯涓嶅嚭鐨勫悕瀛楁椂璁颁竴琛?warning锛岀敤榛樿涓婚銆?
+`remember_theme=True` 时 `set_theme` 把名字写进 `theme.json`，下次启动覆盖 `theme` 参数。可恢复的只有注册过的主题（内置主题、`theme_choices`、`theme` 与 `set_theme` 用过的 `Theme`）；`Tokens` 没有名字，不写配置。`theme.json` 被改成认不出的名字时记一行 warning，用默认主题。
 
-## 鍝嶅簲寮忓瘑搴?
+## 响应式密度
 
-閰嶈壊鍜屽昂瀵稿垎寮€锛歚Theme.base` / `Theme.style` 鏄潤鎬佷富棰橈紝`density` 鏄?**`App` 绾х殑杩愯鏃剁瓥鐣?*鈥斺€斾笉鏂板 `Theme.density`锛屼篃涓嶅線 `Tokens` 閲屽姞瀛楁銆?
+配色和尺寸分开：`Theme.base` / `Theme.style` 是静态主题，`density` 是 **`App` 级的运行时策略**——不新增 `Theme.density`，也不往 `Tokens` 里加字段。
 
 ```python
 App("demo", theme="light", density="auto",
     compact_max_width=760, compact_max_height=540)
 
 app.density_mode                  # "auto" / "modern" / "compact"
-app.set_density_mode("compact")   # 鎵嬪姩鍥哄畾锛涗紶 "auto" 浜ゅ洖绐楀彛鍒ゅ畾
+app.set_density_mode("compact")   # 手动固定；传 "auto" 交回窗口判定
 app.density_changed.connect(on_density_changed)
 ```
 
-`density_changed` 鐨勫弬鏁版槸**褰撳墠鐢熸晥鐨勫昂瀵搁鏍?*锛歚compact`銆乣modern`锛屾垨 `theme`锛坄auto` 涓旂┖闂村厖瓒筹紝娌跨敤涓婚鑷甫灏哄锛夈€傛墜鍔ㄥ垏鎹㈠拰绐楀彛 Resize 瑙﹀彂鐨勮嚜鍔ㄧ炕杞兘浼氬彂锛涙崲涓婚銆佽窡闅忕郴缁熸祬娣辫壊涓嶅彂銆?
+`density_changed` 的参数是**当前生效的尺寸风格**：`compact`、`modern`，或 `theme`（`auto` 且空间充足，沿用主题自带尺寸）。手动切换和窗口 Resize 触发的自动翻转都会发；换主题、跟随系统浅深色不发。
 
-- `auto`锛堥粯璁わ級锛氫富绐楀彛閫昏緫瀹?< `compact_max_width` 鎴栭珮 < `compact_max_height` 鏃讹紝鎶?`compact` 灏哄棰勮鍘嬪埌褰撳墠涓婚涓婏紱`devicePixelRatio() >= 2` 鏃堕槇鍊间箻 1.25 鏇村鏄撴敹绱с€俁esize 鍘绘姈 120ms锛屽彧鍦ㄧ敓鏁堝瘑搴︾湡姝ｇ炕杞椂閲嶅涓婚銆?
-- **鍙敹绱с€佷笉鏀惧**锛氱┖闂村厖瓒虫椂娌跨敤涓婚鑷甫灏哄锛屾樉寮忛€変簡绱у噾涓婚鎴栧啓浜嗚嚜瀹氫箟搴﹂噺鐨勪富棰樹笉浼氳鎮勬倓鏀规帀锛涘彧鏈夋墜鍔?`modern` 浼氫富鍔ㄦ斁瀹姐€傚瘑搴﹀湪涓婚瑙ｆ瀽鏈熬鍙犲姞锛屾墍浠?`set_theme` 涓庣郴缁熸祬娣辫壊璺熼殢涔嬪悗浠嶇劧鐢熸晥銆?
-- `apply_theme` 闄や簡閲嶈 QSS锛岃繕浼氬箍鎾?`apply_metrics()`锛氶亶鍘嗘墍鏈夋帶浠跺強鏁存５甯冨眬鏍戯紝璁╂瀯閫犳椂缂撳瓨浜嗛棿璺?/ 鍥哄畾瀹介珮鐨勬帶浠跺拰鑷畾涔?`QLayout`锛堟敹涓嶅埌 `StyleChange`锛夎窡鐫€閲嶆帓銆傝嚜瀹氫箟鎺т欢鍙鎻愪緵**鍙棤鍙傝皟鐢?*鐨?`apply_metrics()` 灏变細琚嚜鍔ㄥ埛鏂帮紱绛惧悕涓嶅悎绾﹀畾鎴栧崟涓?hook 鎶涢敊鍙烦杩囧畠锛屼笉褰卞搷鍏跺畠鎺т欢銆?
-- `psi6.theme.style_metrics("compact")` 杩斿洖鏌愰鏍煎叏閮ㄥ昂瀵搁璁剧殑鍓湰锛沗psi6.theme.runtime.metrics_scale()` 缁欏嚭褰撳墠鎺т欢楂樺害鐩稿 `modern` 鐨勬瘮渚嬶紙閽冲湪 0.5 ~ 2.0锛夛紝鐢ㄦ潵缂╂斁娌℃湁瀵瑰簲 token 鐨勭‖缂栫爜鐣欑櫧銆?
-- 缁勪欢鐩綍銆屼富棰樸€嶉〉鏈?鑷姩 / 瀹芥澗 / 绱у噾 涓変釜鎵嬪姩鎸夐挳锛岀姸鎬侀殢 `density_changed` 鏇存柊銆?
+- `auto`（默认）：主窗口逻辑宽 < `compact_max_width` 或高 < `compact_max_height` 时，把 `compact` 尺寸预设压到当前主题上；`devicePixelRatio() >= 2` 时阈值乘 1.25 更容易收紧。Resize 去抖 120ms，只在生效密度真正翻转时重套主题。
+- **只收紧、不放宽**：空间充足时沿用主题自带尺寸，显式选了紧凑主题或写了自定义度量的主题不会被悄悄改掉；只有手动 `modern` 会主动放宽。密度在主题解析末尾叠加，所以 `set_theme` 与系统浅深色跟随之后仍然生效。
+- `apply_theme` 除了重设 QSS，还会广播 `apply_metrics()`：遍历所有控件及整棵布局树，让构造时缓存了间距 / 固定宽高的控件和自定义 `QLayout`（收不到 `StyleChange`）跟着重排。自定义控件只要提供**可无参调用**的 `apply_metrics()` 就会被自动刷新；签名不合约定或单个 hook 抛错只跳过它，不影响其它控件。
+- `psi6.theme.style_metrics("compact")` 返回某风格全部尺寸预设的副本；`psi6.theme.runtime.metrics_scale()` 给出当前控件高度相对 `modern` 的比例（钳在 0.5 ~ 2.0），用来缩放没有对应 token 的硬编码留白。
+- 组件目录「主题」页有 自动 / 宽松 / 紧凑 三个手动按钮，状态随 `density_changed` 更新。
 
-## 閿洏鐒︾偣鐜?
+## 键盘焦点环
 
-鐒︾偣鐜粯璁?*鍏抽棴**銆傛墦寮€涔嬪悗鍙窡閿洏鐒︾偣锛歍ab銆丼hift+Tab銆佸揩鎹烽敭鍜岀▼搴忚皟鐢ㄧ殑 `setFocus()` 浼氱敾鍑虹幆锛岄紶鏍囩偣鍑讳笉浼氥€備富鎸夐挳鍜屽嵄闄╂寜閽鐣欎竴鍦堥€忔槑杈癸紝骞舵妸 2px 鐖剁骇琛ㄩ潰鐣欏湪澶栬竟璺濋噷锛岃仛鐒﹀彧鏀硅竟鐨勯鑹诧紝鎺т欢澶栨灏哄涓嶅彉銆傜姸鎬侀瑙堢敤 `psi6State="focus"`锛屼笉渚濊禆閿洏銆?
+焦点环默认**关闭**。打开之后只跟键盘焦点：Tab、Shift+Tab、快捷键和程序调用的 `setFocus()` 会画出环，鼠标点击不会。主按钮和危险按钮预留一圈透明边，并把 2px 父级表面留在外边距里，聚焦只改边的颜色，控件外框尺寸不变。状态预览用 `psi6State="focus"`，不依赖键盘。
 
 ```python
 App("demo", theme="light", focus_ring=True)
 
 app.focus_ring               # False / True
-app.set_focus_ring(True)     # 杩愯鏃跺紑鍏筹紝绔嬪嵆閲嶅涓婚
+app.set_focus_ring(True)     # 运行时开关，立即重套主题
 ```
 
-寮€鍏冲悓鏃朵綔鐢ㄤ簬鍏ㄥ眬 QSS 鍜屾寜鎺т欢鏍峰紡鍖栫殑涓婚鎸夐挳銆俙set_theme`銆佺郴缁熸祬娣辫壊璺熼殢銆佸搷搴斿紡瀵嗗害鍒囨崲閮戒笉浼氶噸缃畠銆俙build_stylesheet` 涓?`psi6_button_stylesheet` 榛樿涔熺敓鎴愮劍鐐圭幆銆?
+开关同时作用于全局 QSS 和按控件样式化的主题按钮。`set_theme`、系统浅深色跟随、响应式密度切换都不会重置它。`build_stylesheet` 与 `psi6_button_stylesheet` 默认也生成焦点环。
 
-Qt 鏍峰紡琛ㄦ病鏈?`outline`锛屼篃鐢讳笉鍑哄～鍏呭拰鐜箣闂寸殑缂濄€傜埗绾ц〃闈㈢紳鍥犳鍦ㄧ幆鐨勫渚с€傞敊璇瓧娈佃仛鐒︽椂淇濈暀绾㈣壊鎺т欢杈癸紝閿欒鍙ュ瓙浠嶅湪瀛楁涓嬨€?
+Qt 样式表没有 `outline`，也画不出填充和环之间的缝。父级表面缝因此在环的外侧。错误字段聚焦时保留红色控件边，错误句子仍在字段下。
 
-鏍蜂緥 `python -m psi6 kit` 浣跨敤榛樿娴呰壊锛屼篃灏辨槸鐭冲ⅷ閾溿€傚甫鐘舵€佺煩闃电殑缁勪欢鐩綍鏄?`python -m psi6 kit --workbench`锛屼富棰橀〉鍙互鐜板満鍏抽棴鎴栨墦寮€鐒︾偣鐜€?
+样例 `python -m psi6 kit` 使用默认浅色，也就是石墨铜。带状态矩阵的组件目录是 `python -m psi6 kit --workbench`，主题页可以现场关闭或打开焦点环。
 
-## 澶氳鍥炬枃妗ｄ笌闈㈡澘甯冨眬
+## 多视图文档与面板布局
 
-`TabView` 绠′竴椤甸噷鐨勫浠芥枃妗ｏ紝`Workspace` 绠¤繖涓€椤电殑鍒嗘爮锛涗袱鑰呯殑甯冨眬閮借兘鎸佷箙鍖栧埌搴旂敤鏁版嵁鐩綍銆?
+`TabView` 管一页里的多份文档，`Workspace` 管这一页的分栏；两者的布局都能持久化到应用数据目录。
 
 ```python
 from PySide6.QtWidgets import QLabel
@@ -261,33 +261,33 @@ from psi6.runtime.config import ConfigStore
 from psi6.ui.tab_view import TabView
 from psi6.ui.workspace import Workspace
 
-store = ConfigStore()  # 娴嬭瘯鍙紶涓存椂鐩綍锛欳onfigStore(tmp_path)
+store = ConfigStore()  # 测试可传临时目录：ConfigStore(tmp_path)
 work = Workspace()
-tabs = TabView()                     # 鍙叧闂€佸彲鎷栧姩閲嶆帓锛屽叏鍏虫帀鏄剧ず绌烘€?
-tabs.add_tab("readme", "璇存槑", QLabel("璇存槑"))
-tabs.add_tab("diff", "鍙樻洿", QLabel("鍙樻洿"))
-work.set_pane("left", QLabel("瀵艰埅"))
+tabs = TabView()                     # 可关闭、可拖动重排，全关掉显示空态
+tabs.add_tab("readme", "说明", QLabel("说明"))
+tabs.add_tab("diff", "变更", QLabel("变更"))
+work.set_pane("left", QLabel("导航"))
 work.set_pane("center", tabs)
-work.set_pane("right", QLabel("灞炴€?))
-work.set_pane_visible("right", False)  # 闅愯棌鍙槸鎽樹笅鏉ワ紝鎺т欢淇濈暀
+work.set_pane("right", QLabel("属性"))
+work.set_pane_visible("right", False)  # 隐藏只是摘下来，控件保留
 
-# 閫€鍑哄墠
+# 退出前
 tabs.save_state(store, "demo")
 work.save_state(store, "demo")
 
-# 涓嬫鍚姩锛氬厛鐢?add_tab 鎶婃帶浠舵斁鍥炴潵锛屽啀鎭㈠椤哄簭涓庡綋鍓嶉」
+# 下次启动：先用 add_tab 把控件放回来，再恢复顺序与当前项
 tabs.restore_state(store, "demo")
 work.restore_state(store, "demo")
 ```
 
-- `TabView.state()` 榛樿鍙 `keys` 椤哄簭鍜?`current`锛?*涓嶈鎺т欢**銆傜敤杩囧浘鏍囥€佽矾寰勩€佷慨鏀规垨鍥哄畾鏃讹紝鎵嶄細澶氫竴涓?`items`銆傜姸鎬侀噷鍑虹幇浣嗘病鏈夊搴旀帶浠剁殑 key 浼氳蹇界暐锛屽綋鍓嶅鍑烘潵鐨勬爣绛捐拷鍔犲埌鏈熬锛屾枃浠堕噷灏戝啓鍑犱釜 key 涔熶涪涓嶆帀宸叉墦寮€鐨勬枃妗ｃ€俙close_tab` 鎶婃帶浠朵氦杩樿皟鐢ㄦ柟锛坄setParent(None)`锛屼笉閿€姣侊級锛岄渶瑕佸鐢ㄥ氨鑷繁鐣欏紩鐢ㄣ€?
-- `Workspace.state()` 璁?`hidden` / `sizes` / `dragged`銆傚搴︽寜 **鏍忓悕** 鑰屼笉鏄笅鏍囦繚瀛橈紝闅愯棌涓€鏍忓悗鍐嶆仮澶嶄笉浼氳鍏朵綑鏍忕殑瀹藉害涓蹭綅锛涙嫋鍔ㄩ噴鏀惧悗鍙?`layout_changed`锛宍set_pane_visible` 鏀瑰彉鏄鹃殣鏃朵篃鍙戙€?
-- 涓よ€呴兘鍙仛鍒嗘爮涓庢爣绛撅紝**涓嶆彁渚?`QDockWidget` 娴姩绐楀彛鎴栬嚜鐢卞仠闈?*锛涙枃浠朵笉瀛樺湪銆佹崯鍧忔垨瀛楁绫诲瀷涓嶅鏃跺畨鍏ㄨ烦杩囷紝甯冨眬淇濇寔鍘熸牱銆?
-- 甯冨眬鍐欒繘 `tabs.json` / `layout.json`锛屼笌绐楀彛鍑犱綍鐨?`window.json` 鍒嗗紑锛涙枃浠跺悕鍙敤鏋勯€犲弬鏁?`state_file` 瑕嗙洊銆?
+- `TabView.state()` 默认只记 `keys` 顺序和 `current`，**不记控件**。用过图标、路径、修改或固定时，才会多一个 `items`。状态里出现但没有对应控件的 key 会被忽略，当前多出来的标签追加到末尾，文件里少写几个 key 也丢不掉已打开的文档。`close_tab` 把控件交还调用方（`setParent(None)`，不销毁），需要复用就自己留引用。
+- `Workspace.state()` 记 `hidden` / `sizes` / `dragged`。宽度按 **栏名** 而不是下标保存，隐藏一栏后再恢复不会让其余栏的宽度串位；拖动释放后发 `layout_changed`，`set_pane_visible` 改变显隐时也发。
+- 两者都只做分栏与标签，**不提供 `QDockWidget` 浮动窗口或自由停靠**；文件不存在、损坏或字段类型不对时安全跳过，布局保持原样。
+- 布局写进 `tabs.json` / `layout.json`，与窗口几何的 `window.json` 分开；文件名可用构造参数 `state_file` 覆盖。
 
-## 鍙抽敭涓婁笅鏂囪彍鍗?
+## 右键上下文菜单
 
-`DataTable` / `TreeView` / `TabView` 閮芥敮鎸佸彸閿彍鍗曘€傜敤 `MenuAction` 鎻忚堪椤癸紝鑿滃崟鍥炶皟鑳芥嬁鍒板彸閿懡涓殑琛屻€佽妭鐐规垨椤电锛?
+`DataTable` / `TreeView` / `TabView` 都支持右键菜单。用 `MenuAction` 描述项，菜单回调能拿到右键命中的行、节点或页签：
 
 ```python
 from psi6.ui import MenuAction, MenuTarget
@@ -295,71 +295,71 @@ from psi6.ui import MenuAction, MenuTarget
 def row_menu(target: MenuTarget) -> list[MenuAction]:
     if not target.hit:
         return []
-    row = target.data          # 鍛戒腑琛岀殑鍓湰
+    row = target.data          # 命中行的副本
     return [
-        MenuAction("鎵撳紑", lambda: open_row(row), icon="external-link"),
-        MenuAction("澶嶅埗璺緞", lambda: copy_path(row), shortcut="Ctrl+C"),
+        MenuAction("打开", lambda: open_row(row), icon="external-link"),
+        MenuAction("复制路径", lambda: copy_path(row), shortcut="Ctrl+C"),
         MenuAction.line(),
-        MenuAction("鍒犻櫎", lambda: delete_row(row), dangerous=True),
+        MenuAction("删除", lambda: delete_row(row), dangerous=True),
     ]
 
 table.context_menu(row_menu)
 ```
 
-- `MenuAction` 鏀寔 `icon`锛堟寜褰撳墠 token 鐫€鑹诧紝鎹㈣偆鑷姩閲嶇敾锛夈€乣shortcut`锛堣彍鍗曢噷鍙樉绀烘枃瀛楋紱鐪熸鎸夐敭鐢ㄤ笅闈㈢殑 `ShortcutBook`锛岄伩鍏嶅悓涓€鍔ㄤ綔鍦ㄥ涓彍鍗曢噷鍚勬敞鍐屼竴閬嶏級銆乣dangerous`锛堢敤閿欒鑹茬敾鍥炬爣锛夈€乣checked` + `group`锛堝悓缁勮嚜鍔ㄤ簰鏂ワ級銆乣separator=True`銆?
-- `MenuTarget` 甯?`kind`锛坄table` / `tree` / `tabs`锛夈€乣key`锛堝彲瑙佽鍙?/ 鑺傜偣 id / 椤电 key锛夈€乣data`锛堣鍓湰 / `TreeNode` / 鏍囬锛夈€乣hit`锛堝彸閿槸鍚﹁惤鍦ㄧ湡瀹炴潯鐩笂锛夈€?
-- 鍙抽敭钀藉湪**鏈€変腑**鐨勮 / 鑺傜偣 / 椤电涓婁細鍏堥€変腑瀹冿紝鑿滃崟閲岀殑銆岄€変腑椤广€嶆墠鍜岃涓轰竴鑷淬€?
-- `data` 鏄懡涓椂鐨?*蹇収**锛屽埆鎶婂畠瀛樹笅鏉ュ綋鐘舵€佺敤锛涜闀挎湡鐘舵€佽鐢?`select_row` / `select_node` / `set_current`銆?
-- 鑷繁鎺у埗寮瑰嚭鏃舵満锛堟墭鐩樸€佹爣棰樻爮锛夋椂鐢?`build_menu(actions, host=...)`銆?
+- `MenuAction` 支持 `icon`（按当前 token 着色，换肤自动重画）、`shortcut`（菜单里只显示文字；真正按键用下面的 `ShortcutBook`，避免同一动作在多个菜单里各注册一遍）、`dangerous`（用错误色画图标）、`checked` + `group`（同组自动互斥）、`separator=True`。
+- `MenuTarget` 带 `kind`（`table` / `tree` / `tabs`）、`key`（可见行号 / 节点 id / 页签 key）、`data`（行副本 / `TreeNode` / 标题）、`hit`（右键是否落在真实条目上）。
+- 右键落在**未选中**的行 / 节点 / 页签上会先选中它，菜单里的「选中项」才和行为一致。
+- `data` 是命中时的**快照**，别把它存下来当状态用；要长期状态请用 `select_row` / `select_node` / `set_current`。
+- 自己控制弹出时机（托盘、标题栏）时用 `build_menu(actions, host=...)`。
 
-## 鍒楃鐞?
+## 列管理
 
-鎸?ADR 0003 鐨勭害瀹氾紝鍒楃鐞?*鍗曠嫭鎴愭帶浠?*锛屼笉濉炶繘 `DataTable`銆俙DataTable` 鍙彁渚涘洓涓鍐欏彛锛?
+按 ADR 0003 的约定，列管理**单独成控件**，不塞进 `DataTable`。`DataTable` 只提供四个读写口：
 
 ```python
 from psi6.ui import ColumnPicker
 
-table.columns()               # 鍏ㄩ儴鍒楋紙鍚爣棰橈級
-table.visible_columns()       # 褰撳墠鍙鍒楃殑 key锛屾寜鏄剧ず椤哄簭
-table.set_visible_columns(["id", "name"])   # 闅愯棌鍏朵綑鍒?
-table.column_menu(build)      # 缁欏垪澶存寕鍙抽敭鑿滃崟锛宼arget.kind == "columns"
+table.columns()               # 全部列（含标题）
+table.visible_columns()       # 当前可见列的 key，按显示顺序
+table.set_visible_columns(["id", "name"])   # 隐藏其余列
+table.column_menu(build)      # 给列头挂右键菜单，target.kind == "columns"
 
 picker = ColumnPicker()
 picker.set_columns(table.columns())
 picker.columns_changed.connect(table.set_visible_columns)
 ```
 
-- **鏄鹃殣璧拌鍥惧眰**锛坄setColumnHidden`锛夛紝涓嶆敼 `_columns`锛屾墍浠?`cell_text(row, column)` 鐨勫垪鍙疯涔変笉鍙楀奖鍝嶏紱鍙湁**璋冨簭**鎵嶉噸鎺?`_columns`銆?
-- `required=True` 鐨勫垪锛堥€氬父鏄富閿級涓嶅彲闅愯棌锛屽嬀閫夋琚鐢ㄣ€?
-- **鏁版嵁鍒锋柊鍚庢樉闅愪笌椤哄簭浠嶅湪**锛歚set_rows` 閲嶅缓鍒楁椂涓嶈鐩栧垪绠＄悊璁捐繃鐨勭姸鎬併€?
-- 鍒楀ご鍙抽敭鐢?`column_toggle_menu(columns, visible, on_toggle=...)` 灏卞湴鍕鹃€夛紝瀹屾暣闈㈡澘鎵嶇敤 `ColumnPicker`锛屼袱鑰呭叡浜悓涓€浠界姸鎬併€?
-- `state()` / `set_state()` / `save_state()` / `restore_state()` 鎸佷箙鍖栧埌 `ConfigStore`锛堥粯璁?`columns.json`锛夛紱`set_state` 鍙寜鏂囦欢閲屽嚭鐜扮殑 key 閲嶆帓锛屾枃浠舵病鎻愬埌鐨勫垪鐣欏湪鍘熶綅銆?
+- **显隐走视图层**（`setColumnHidden`），不改 `_columns`，所以 `cell_text(row, column)` 的列号语义不受影响；只有**调序**才重排 `_columns`。
+- `required=True` 的列（通常是主键）不可隐藏，勾选框被禁用。
+- **数据刷新后显隐与顺序仍在**：`set_rows` 重建列时不覆盖列管理设过的状态。
+- 列头右键用 `column_toggle_menu(columns, visible, on_toggle=...)` 就地勾选，完整面板才用 `ColumnPicker`，两者共享同一份状态。
+- `state()` / `set_state()` / `save_state()` / `restore_state()` 持久化到 `ConfigStore`（默认 `columns.json`）；`set_state` 只按文件里出现的 key 重排，文件没提到的列留在原位。
 
-## 甯哥敤閰嶆柟
+## 常用配方
 
-- **琛ㄥ崟 + 缁撴灉琛?+ 鏃ュ織**锛歚pydantic_form` 鎺ユā鍨嬶紝`DataTable` 鎺ョ粨鏋滐紝`LogConsole` / `LogPanel` 鎺ユ棩蹇楋紝涓夎€呭悇鑷嫭绔嬨€侀潬鍥炶皟涓茶捣鏉ャ€?
-- **鍑犱竾琛岀殑缁撴灉琛?*锛歚DataTable` 鍙瓨涓€浠借鏁版嵁锛岀瓫閫夊拰鎺掑簭鍙噸鎺?*鍘熷琛岀储寮?*锛堟棤鎿嶄綔鏃舵槸 `range`锛岄浂鎷疯礉锛夛紝瑙嗗浘閫氳繃 `fetchMore` 棣栧睆鍙戝竷 512 琛屻€佷箣鍚庢瘡鎵?256 琛屾寜闇€鍙栵紝涓嶇敤鑷繁鍐欏垎椤垫垨铏氭嫙婊氬姩銆俙visible_rows()` / `selected_rows()` / `cell_text()` 浠嶆寜鍏ㄩ儴鍙琛屽伐浣滐紝鎺掑簭鍜岀瓫閫変繚鐣欓€変腑琛屻€佸綋鍓嶈涓庢粴鍔ㄤ綅缃€?
-- **鎵樼洏椹荤暀**锛歚app.run(window, tray=True)`锛涙病鏈夌郴缁熸墭鐩樻椂鍏抽棴鏈€鍚庝竴涓獥鍙ｅ嵆閫€鍑鸿繘绋嬨€傚乏閿湪绐楀彛鏈€灏忓寲鏃跺睍寮€瀹冦€俙add_action` 鍦ㄣ€岄€€鍑恒€嶅墠鍔犺嚜宸辩殑鑿滃崟椤癸紝`set_status` 鎶婄煭鐘舵€佸啓杩涙彁绀恒€?
-- **鎮诞鐞?*锛歚app.run(window, float_ball=True)`銆傚渾鏍囩疆椤讹紝涓嶆斁杩涢〉闈㈠竷灞€锛涙嫋鍔ㄦ崲浣嶇疆锛屽崟鍑绘樉绀烘垨闅愯棌涓荤獥鍙ｏ紝鍙抽敭閫€鍑恒€備笉渚濊禆绯荤粺鎵樼洏銆俙set_status` 鍦ㄥ渾鏍囧彸涓嬭鍔犱竴涓富鑹茬偣銆傚畠涓嶄細鎶㈠墠鍙帮紝瑙佷笅闈㈢殑銆屾诞鍔ㄧ粍浠躲€嶃€?
-- **娴姩缁勪欢**锛歚FloatingButton` 鏄?*绐楀彛鍐?*鐨勬偓娴叆鍙ｏ紙瀹夸富鐨勫瓙鎺т欢锛岄殢绐楀彛绉诲姩锛夛紱`FloatingToolbar` 鏄创杈瑰伐鍏锋潯锛堟敹璧峰彧鍓╂妸鎵嬶級锛沗DesktopFloatIcon` 鏄?*妗岄潰绾?*甯搁┗鍥炬爣锛堥《灞傜獥鍙ｏ紝涓荤獥鍙ｅ叧鎺夊悗浠嶅湪锛岀偣鍑讳笉鎶㈠墠鍙帮級锛沗RadialMenu` 鏄厜鏍囧鐨勭幆褰㈣彍鍗曪紝閰?`HeldRadial` 鍙仛銆屾寜浣忊€旂敥鏂瑰悜鈥旀澗鎵嬨€嶃€傚畠浠兘鐢?`ActionStore` 鍏变韩鍔ㄤ綔銆傝 pinpix 閭ｇ璐村湪妗岄潰涓婄殑鍦嗘爣锛岀敤 `DesktopFloatIcon`銆?
-- **鍗曞疄渚?*锛歚single_instance=True` 鍔犻攣锛岄噸澶嶅惎鍔ㄥ彧婵€娲诲凡鏈夌獥鍙ｃ€?
-- **璁颁綇鍑犱綍涓庤矾寰?*锛歚restore_geometry=True` 璇诲啓绐楀彛鍑犱綍锛沗remember_path` / `recalled_path` 璁扮晫闈㈣矾寰勫埌 `QSettings`銆?
-- **閿洏鐒︾偣鐜?*锛氶粯璁ゅ叧闂€傞渶瑕佹椂鐢?`App(..., focus_ring=True)` 鎴?`app.set_focus_ring(True)`锛堣涓婁竴鑺傦級銆?
-- **涓€娆℃墦寮€澶氫唤鏂囨。 + 璁颁綇闈㈡澘甯冨眬**锛歚TabView` 鎸?`key` 澶嶇敤鎺т欢銆佸彲鍏抽棴鍙噸鎺掞紝`Workspace.set_pane_visible` 鏄鹃殣鏍忥紝涓よ€呯敤 `save_state` / `restore_state` 鎶婃爣绛鹃『搴忎笌鍒嗘爮鏄鹃殣瀹藉害鍐欒繘 `ConfigStore`锛堣涓婁竴鑺傦級銆?
-- **缁撴灉琛ㄧ殑鍙抽敭鎿嶄綔**锛歚table.context_menu(builder)`锛屽洖璋冮噷鐢?`target.data` 鎷胯銆佺敤 `target.key` 鎷垮彲瑙佽鍙凤紙瑙佷笂涓€鑺傦級銆?
-- **璁╃敤鎴疯嚜宸遍€夌湅鍝嚑鍒?*锛歚ColumnPicker` 鎺?`DataTable.columns()`锛屽嬀閫夋樉闅愩€佷笂涓嬭皟搴忥紝`columns_changed` 鐩存帴鎺?`set_visible_columns`锛宍save_state` / `restore_state` 璁颁綇閫夋嫨锛堣涓婁竴鑺傦級銆?
+- **表单 + 结果表 + 日志**：`pydantic_form` 接模型，`DataTable` 接结果，`LogConsole` / `LogPanel` 接日志，三者各自独立、靠回调串起来。
+- **几万行的结果表**：`DataTable` 只存一份行数据，筛选和排序只重排**原始行索引**（无操作时是 `range`，零拷贝），视图通过 `fetchMore` 首屏发布 512 行、之后每批 256 行按需取，不用自己写分页或虚拟滚动。`visible_rows()` / `selected_rows()` / `cell_text()` 仍按全部可见行工作，排序和筛选保留选中行、当前行与滚动位置。
+- **托盘驻留**：`app.run(window, tray=True)`；没有系统托盘时关闭最后一个窗口即退出进程。左键在窗口最小化时展开它。`add_action` 在「退出」前加自己的菜单项，`set_status` 把短状态写进提示。
+- **悬浮球**：`app.run(window, float_ball=True)`。圆标置顶，不放进页面布局；拖动换位置，单击显示或隐藏主窗口，右键退出。不依赖系统托盘。`set_status` 在圆标右下角加一个主色点。它不会抢前台，见下面的「浮动组件」。
+- **浮动组件**：`FloatingButton` 是**窗口内**的悬浮入口（宿主的子控件，随窗口移动）；`FloatingToolbar` 是贴边工具条（收起只剩把手）；`DesktopFloatIcon` 是**桌面级**常驻图标（顶层窗口，主窗口关掉后仍在，点击不抢前台）；`RadialMenu` 是光标处的环形菜单，配 `HeldRadial` 可做「按住—甩方向—松手」。它们都用 `ActionStore` 共享动作。要 pinpix 那种贴在桌面上的圆标，用 `DesktopFloatIcon`。
+- **单实例**：`single_instance=True` 加锁，重复启动只激活已有窗口。
+- **记住几何与路径**：`restore_geometry=True` 读写窗口几何；`remember_path` / `recalled_path` 记界面路径到 `QSettings`。
+- **键盘焦点环**：默认关闭。需要时用 `App(..., focus_ring=True)` 或 `app.set_focus_ring(True)`（见上一节）。
+- **一次打开多份文档 + 记住面板布局**：`TabView` 按 `key` 复用控件、可关闭可重排，`Workspace.set_pane_visible` 显隐栏，两者用 `save_state` / `restore_state` 把标签顺序与分栏显隐宽度写进 `ConfigStore`（见上一节）。
+- **结果表的右键操作**：`table.context_menu(builder)`，回调里用 `target.data` 拿行、用 `target.key` 拿可见行号（见上一节）。
+- **让用户自己选看哪几列**：`ColumnPicker` 接 `DataTable.columns()`，勾选显隐、上下调序，`columns_changed` 直接接 `set_visible_columns`，`save_state` / `restore_state` 记住选择（见上一节）。
 
-## 绀轰緥
+## 示例
 
-鍏堟墦寮€**绀轰緥鐢诲粖**鎸戜竴涓敤渚嬶紝鍍?web UI 閭ｆ牱鐪?psi6 鑳芥嫾鍑轰粈涔堬細
+先打开**示例画廊**挑一个用例，像 web UI 那样看 psi6 能拼出什么：
 
 ```powershell
 python -m psi6 gallery
 ```
 
-鐢诲粖鎸夈€屽叆闂?/ 鏁版嵁涓庝换鍔?/ 缁勪欢 / 鍦烘櫙銆嶅垎缁勫垪鍑虹敤渚嬪崱鐗囷紝鐐瑰紑鍗崇敤锛涘彸涓婅鍒囨崲娴呰壊 / 娣辫壊 / 绱у噾锛屾墍鏈夊凡寮€绐楀彛涓€璧锋崲鑲ゃ€備笁涓€屽満鏅€嶇敤渚嬶紙鏁版嵁鐪嬫澘銆佸亸濂借缃€佸嵆鏃跺璇濓級婕旂ず缁勪欢鎬庝箞鎷兼垚鐪熷疄鐣岄潰銆?
+画廊按「入门 / 数据与任务 / 组件 / 场景」分组列出用例卡片，点开即用；右上角切换浅色 / 深色 / 紧凑，所有已开窗口一起换肤。三个「场景」用例（数据看板、偏好设置、即时对话）演示组件怎么拼成真实界面。
 
-瀹夎鍚庡彲鍗曠嫭鏍稿鍚勭ず渚嬭兘鍚﹀惎鍔細
+安装后可单独核对各示例能否启动：
 
 ```powershell
 python -m psi6.examples.minimal --check
@@ -368,38 +368,38 @@ python -m psi6.examples.custom_theme --check
 python -m psi6.examples.task_status --check
 ```
 
-`python -m psi6 kit` 鎵撳紑鏍蜂緥宸ヤ綔鍙帮紱`python -m psi6 kit --workbench` 鎵撳紑缁勪欢涓庝富棰橀瑙堬紱`python -m psi6 file_index` 鐪嬪紑濮?鍙栨秷/鐘舵€佹爮杩涘害/鏃ュ織濡備綍缁勫悎鍦ㄤ竴涓獥鍙ｉ噷銆?
+`python -m psi6 kit` 打开样例工作台；`python -m psi6 kit --workbench` 打开组件与主题预览；`python -m psi6 file_index` 看开始/取消/状态栏进度/日志如何组合在一个窗口里。
 
-鍏崇獥鍙ｃ€佺偣鍙栨秷銆佸簲鐢ㄩ€€鍑烘槸涓変欢浜嬨€?
+关窗口、点取消、应用退出是三件事。
 
-## 鏁呴殰鎺掓煡
+## 故障排查
 
-- **涓婚 / 鏍峰紡涓嶇敓鏁?*锛氬彧浠?`psi6` 鏍瑰寘鎴?`psi6.ui` 鍏紑妯″潡瀵煎叆锛涗笉瑕佷粠 `_` 绉佹湁妯″潡瀵煎叆锛屼篃涓嶈鍦ㄩ〉闈㈤噷鍐欏唴鑱?QSS锛坄python -m psi6 check` 浼氭姤 PSI005 / PSI004锛夈€傚叏灞€澶ф牱寮忚〃閲?`QPushButton#psi6X` 杩欑被 ID 瑙勫垯钀藉湪閫氱敤 `QPushButton` 涔嬪悗杩囪繙浼氳闈欓粯涓㈠純鈥斺€斾富棰樻寜閽竴寰嬬敤鎸夋帶浠?`setStyleSheet`锛屼笉瑕佸線鍏ㄥ眬琛ㄥ銆?
-- **鐒︾偣鍑虹幇娴呰壊鍐呮**锛歈t 鍘熺敓鐒︾偣妗嗭紙`PE_FrameFocusRect`锛変笌 QSS 鐒︾偣鐜彔鍔犱細浜х敓娴呰壊鍐呮锛屼富棰橀噷鐢?`outline: none` 娑堥櫎锛涚劍鐐圭幆鍏抽棴鏃惰繖鏉′篃淇濈暀銆傛敞鎰?`QT_QPA_PLATFORM=offscreen` 涓嶇敾鍘熺敓鐒︾偣妗嗭紝楠岃瘉瑕佸湪鐪熷疄鏄剧ず骞冲彴鎶撳浘銆?
-- **楂?DPI 妯＄硦**锛氬浘鏍囨寜 `devicePixelRatio` 鏍呮牸鍖栵紱楂?DPI 鍦?Windows 宸查獙璇侊紝鍏朵粬骞冲彴寰呰ˉ銆?
+- **主题 / 样式不生效**：只从 `psi6` 根包或 `psi6.ui` 公开模块导入；不要从 `_` 私有模块导入，也不要在页面里写内联 QSS（`python -m psi6 check` 会报 PSI005 / PSI004）。全局大样式表里 `QPushButton#psi6X` 这类 ID 规则落在通用 `QPushButton` 之后过远会被静默丢弃——主题按钮一律用按控件 `setStyleSheet`，不要往全局表塞。
+- **焦点出现浅色内框**：Qt 原生焦点框（`PE_FrameFocusRect`）与 QSS 焦点环叠加会产生浅色内框，主题里用 `outline: none` 消除；焦点环关闭时这条也保留。注意 `QT_QPA_PLATFORM=offscreen` 不画原生焦点框，验证要在真实显示平台抓图。
+- **高 DPI 模糊**：图标按 `devicePixelRatio` 栅格化；高 DPI 在 Windows 已验证，其他平台待补。
 
-## 寮€鍙?
+## 开发
 
 ```powershell
 uv sync --extra dev
 uv run pytest
-uv run pytest --cov=psi6   # 瑕嗙洊鐜囦綆浜?80% 浼氬け璐?
+uv run pytest --cov=psi6   # 覆盖率低于 80% 会失败
 uv run ruff check .
 uv run mypy
 ```
 
-## 璁稿彲璇?
+## 许可证
 
-MIT锛岃 [`LICENSE`](LICENSE)銆?
+MIT，见 [`LICENSE`](LICENSE)。
 
-## 鎺ョ潃鐪?
+## 接着看
 
-| 鏂囨。 | 鍐呭 |
+| 文档 | 内容 |
 | --- | --- |
-| [`skills/psi6-desktop/SKILL.md`](skills/psi6-desktop/SKILL.md) | Agent 鍐欑獥鍙ｆ椂瑕侀伒瀹堢殑绾﹀畾 |
-| [`skills/psi6-desktop/template/`](skills/psi6-desktop/template/) | 鏂伴」鐩鍒惰繖閲岋紝鍦ㄨ鐩綍鎵ц `python app.py --check` |
-| [`docs/components.md`](docs/components.md) | 杩欎竴闃舵甯哥敤鐨?`psi6.ui` 鎺т欢娓呭崟 |
-| [`docs/adr/0003-workbench.md`](docs/adr/0003-workbench.md) | 鏃楄埌鏂瑰悜銆傝壊鏉跨瓑涓変釜鍘熷瀷鐨勭湡瀹炵獥鍙ｉ€氳繃鍚庡啀鍐荤粨 |
-| [`docs/adr/0002-roadmap.md`](docs/adr/0002-roadmap.md) | 0.5 / 0.6 鐨勫彂甯冮棬绂佷笌璺嚎 |
-| [`MIGRATION.md`](MIGRATION.md) | 鍗囩骇鏃惰鏀圭殑璋冪敤 |
-| [`CHANGELOG.md`](CHANGELOG.md) | 鐮村潖鎬у彉鏇翠笌鐗堟湰璇存槑 |
+| [`skills/psi6-desktop/SKILL.md`](skills/psi6-desktop/SKILL.md) | Agent 写窗口时要遵守的约定 |
+| [`skills/psi6-desktop/template/`](skills/psi6-desktop/template/) | 新项目复制这里，在该目录执行 `python app.py --check` |
+| [`docs/components.md`](docs/components.md) | 这一阶段常用的 `psi6.ui` 控件清单 |
+| [`docs/adr/0003-workbench.md`](docs/adr/0003-workbench.md) | 旗舰方向。色板等三个原型的真实窗口通过后再冻结 |
+| [`docs/adr/0002-roadmap.md`](docs/adr/0002-roadmap.md) | 0.5 / 0.6 的发布门禁与路线 |
+| [`MIGRATION.md`](MIGRATION.md) | 升级时要改的调用 |
+| [`CHANGELOG.md`](CHANGELOG.md) | 破坏性变更与版本说明 |
