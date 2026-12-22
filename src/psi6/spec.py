@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import ast
+import json
 import sys
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
@@ -380,6 +381,8 @@ def main(argv: list[str] | None = None) -> int:
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8")
     args = list(sys.argv[1:] if argv is None else argv)
+    as_json = "--json" in args
+    args = [arg for arg in args if arg != "--json"]
     paths: list[str] = []
     exclude: list[str] = []
     target = paths
@@ -392,6 +395,30 @@ def main(argv: list[str] | None = None) -> int:
             continue
         target.append(arg)
     findings = check_paths(paths, exclude=exclude)
+    if as_json:
+        sys.stdout.write(
+            json.dumps(
+                {
+                    "ok": not findings,
+                    "count": len(findings),
+                    "findings": [
+                        {
+                            "path": item.path,
+                            "line": item.line,
+                            "column": item.column,
+                            "rule": item.rule,
+                            "message": item.message,
+                            "hint": item.hint,
+                        }
+                        for item in findings
+                    ],
+                },
+                ensure_ascii=False,
+                indent=2,
+            )
+            + "\n"
+        )
+        return 2 if findings else 0
     if not findings:
         sys.stdout.write("psi6: 未发现规范问题\n")
         return 0
