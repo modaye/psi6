@@ -11,6 +11,7 @@
 
 from __future__ import annotations
 
+import json
 import subprocess
 import sys
 from collections.abc import Callable
@@ -578,6 +579,25 @@ def main(argv: list[str] | None = None) -> int:
     """打开示例画廊。``--check`` 显示后立刻退出，供安装验证。"""
 
     args = sys.argv[1:] if argv is None else argv
+    if "--list" in args or "--json" in args:
+        cases = [
+            {
+                "id": case.id,
+                "title": case.title,
+                "description": case.description,
+                "category": case.category,
+                "tags": list(case.tags),
+            }
+            for case in _USE_CASES
+        ]
+        if "--json" in args:
+            print(json.dumps(cases, ensure_ascii=False, indent=2))
+        else:
+            for case in cases:
+                print(
+                    f"{case['id']:<16} {case['category']}: {case['title']} — {case['description']}"
+                )
+        return 0
     app = App("psi6-gallery", theme="light")
     _ = app.qt_app  # 先确保 QApplication 与 token 就绪，品牌图标才能取到正确反色
     window = GalleryWindow(app)

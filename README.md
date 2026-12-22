@@ -11,7 +11,7 @@
 - **已验证**：Windows 本机，常规 DPI
 - **待补验证**：macOS、Linux，以及高 DPI（150%+）缩放——交互与视觉尚未在这些环境完整跑过。CI 已在三平台执行 wheel 冒烟测试，但功能/视觉验证待补。
 
-## 安装
+## 安装\r\n\r\n`powershell\r\npip install psi6\r\npython -m psi6 gallery\r\n`\r\n
 
 ```powershell
 pip install psi6
@@ -43,7 +43,7 @@ raise SystemExit(app.run(window))
 
 组件目录里先看 **壳**、**检查**、**密度**。`python -m psi6` 打开文件索引，用来看开始、取消、状态栏进度和日志怎么接在一起，不是要复制的行业模板。
 
-`python -m psi6 catalog --json` 输出全部公开控件、构造参数和适用场景，Agent 不必读源码就能选控件。`python -m psi6 check <目录>` 检查业务代码有没有直接创建 `QApplication`、手写 `QThread`、调用 `QFileDialog` 或写内联 QSS。`python -m psi6 theme --check` 检查内置主题的对比度，`--json` 输出 token 和诊断。
+`python -m psi6 gallery 打开统一示例入口；python -m psi6 kit 保留为组件工作台，默认命令仍打开文件索引示例。\r\n\r\nAgent 路径：先用 catalog --json 查控件，再看 gallery 示例，完成后用 check <目录> 检查约束。\r\n\r\npython -m psi6 catalog --json` 输出全部公开控件、构造参数和适用场景，Agent 不必读源码就能选控件。`python -m psi6 check <目录>` 检查业务代码有没有直接创建 `QApplication`、手写 `QThread`、调用 `QFileDialog` 或写内联 QSS。`python -m psi6 theme --check` 检查内置主题的对比度，`--json` 输出 token 和诊断。
 
 浅色和深色是同一套石墨铜。画布暖白或暖炭，主色是铜，成功是绿。`style` 只选 `modern` 或 `compact`。
 
