@@ -15,7 +15,7 @@
 
 ```powershell
 pip install psi6
-python -m psi6 kit
+python -m psi6 gallery
 ```
 
 ## 5 分钟快速开始
@@ -41,15 +41,15 @@ raise SystemExit(app.run(window))
 
 开始和取消是分开的按钮。进度没有指定位置时，用 `StatusProgress(window.statusBar())`。不要把开始、取消和进度排成一行。
 
-组件目录里先看 **壳**、**检查**、**密度**。`python -m psi6` 打开文件索引，用来看开始、取消、状态栏进度和日志怎么接在一起，不是要复制的行业模板。
+从 `python -m psi6 gallery` 打开统一示例入口：按入门、任务、组件和场景浏览，并直接启动可运行示例。`python -m psi6 kit` 保留为组件与主题工作台；`python -m psi6` 仍打开文件索引示例，用来看任务生命周期组合，不是要复制的行业模板。
 
-`python -m psi6 catalog --json` 输出全部公开控件、构造参数和适用场景，Agent 不必读源码就能选控件。`python -m psi6 check <目录>` 检查业务代码有没有直接创建 `QApplication`、手写 `QThread`、调用 `QFileDialog` 或写内联 QSS。`python -m psi6 theme --check` 检查内置主题的对比度，`--json` 输出 token 和诊断。
+Agent 推荐路径：先运行 `python -m psi6 catalog --json` 查公开控件与导入路径，再用 gallery 中的例子确认组合方式；写完后运行 `python -m psi6 check <目录>` 检查直接创建 `QApplication`、手写 `QThread`、调用 `QFileDialog`、内联 QSS 等框架约束。`python -m psi6 theme --check` 检查内置主题对比度，`--json` 输出 token 和诊断。
 
 浅色和深色是同一套石墨铜。画布暖白或暖炭，主色是铜，成功是绿。`style` 只选 `modern` 或 `compact`。
 
 ## 外观
 
-`python -m psi6 kit` 打开样例。浅色画布是暖白，铜只用在主操作、焦点和选中上。深色是同一套角色。
+`python -m psi6 gallery` 打开统一示例目录；`python -m psi6 kit` 打开组件与主题工作台。浅色画布是暖白，铜只用在主操作、焦点和选中上。深色是同一套角色。
 
 ![浅色概览](docs/images/showroom-light.png)
 
