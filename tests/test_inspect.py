@@ -3,22 +3,31 @@
 from __future__ import annotations
 
 import json
+import os
+import subprocess
+import sys
 import threading
+import time
 from collections.abc import Iterator
 from pathlib import Path
+from urllib.error import URLError
+from urllib.request import urlopen
 
 import pytest
 from PySide6.QtWidgets import QHBoxLayout, QWidget
 from pytestqt.qtbot import QtBot
 
+from psi6.api import STABLE
 from psi6.runtime.app import App
 from psi6.runtime.inspect import (
     DEFAULT_INSPECT_HOST,
+    DEFAULT_INSPECT_PORT,
     capture_screenshot,
     fetch_live_screenshot,
     fetch_live_snapshot,
     inspect_server_endpoint,
     inspect_server_running,
+    main,
     snapshot_json,
     snapshot_ui,
     start_inspect_server,
@@ -26,6 +35,9 @@ from psi6.runtime.inspect import (
 )
 from psi6.ui.buttons import ghost_button, primary_button
 from psi6.ui.desktop_window import DesktopWindow
+
+_TEMPLATE = Path(__file__).resolve().parents[1] / "skills" / "psi6-desktop" / "template"
+_PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
 
 
 @pytest.fixture(autouse=True)
@@ -194,3 +206,165 @@ def test_live_inspect_server_serves_snapshot_and_shot(qtbot: QtBot, tmp_path: Pa
     stop_inspect_server()
     assert inspect_server_running() is False
     assert inspect_server_endpoint() is None
+
+
+def test_inspect_stays_out_of_stable_api() -> None:
+    exported = {attr for _module, attr in STABLE}
+    assert "snapshot_ui" not in exported
+    assert "inspect" not in exported
+    assert "dev" not in exported
+
+
+def test_inspect_cli_help(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["--help"]) == 0
+    output = capsys.readouterr().out
+    assert "inspect [目录] --json" in output
+    assert "--live --json" in output
+    assert "--shot" in output
+
+
+def test_inspect_cli_requires_json_or_shot(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main([]) == 2
+    assert "--json" in capsys.readouterr().err
+
+
+def _cli_env() -> dict[str, str]:
+    env = os.environ.copy()
+    env["QT_QPA_PLATFORM"] = "offscreen"
+    env["PYTHONUNBUFFERED"] = "1"
+    return env
+
+
+def _walk_texts(payload: dict) -> set[str]:
+    texts: set[str] = set()
+    for window in payload.get("windows", []):
+        for node in _walk(window["tree"]):
+            text = node.get("text")
+            if isinstance(text, str) and text:
+                texts.add(text)
+    return texts
+
+
+def test_inspect_cli_json_reads_template_window() -> None:
+    completed = subprocess.run(
+        [sys.executable, "-m", "psi6", "inspect", str(_TEMPLATE), "--json"],
+        check=False,
+        capture_output=True,
+        text=True,
+        env=_cli_env(),
+        timeout=30,
+    )
+    assert completed.returncode == 0, completed.stderr
+    payload = json.loads(completed.stdout)
+    texts = _walk_texts(payload)
+    assert "开始" in texts
+    assert "取消" in texts
+    assert payload["tokens"]["color_primary"] == "#4d7c5a"
+    desk = next(item for item in payload["windows"] if item["title"] == "Desk")
+    assert desk["geometry"]["width"] > 0
+    assert desk["geometry"]["height"] > 0
+    _assert_no_qt_pointers(payload)
+
+
+def test_inspect_cli_shot_writes_png(tmp_path: Path) -> None:
+    shot = tmp_path / "inspect.png"
+    completed = subprocess.run(
+        [sys.executable, "-m", "psi6", "inspect", str(_TEMPLATE), "--shot", str(shot)],
+        check=False,
+        capture_output=True,
+        text=True,
+        env=_cli_env(),
+        timeout=30,
+    )
+    assert completed.returncode == 0, completed.stderr
+    assert shot.is_file()
+    data = shot.read_bytes()
+    assert data.startswith(_PNG_MAGIC)
+    assert len(data) > 100
+
+
+def test_module_help_lists_dev_and_inspect() -> None:
+    completed = subprocess.run(
+        [sys.executable, "-m", "psi6", "--help"],
+        check=False,
+        capture_output=True,
+        text=True,
+        timeout=15,
+    )
+    assert completed.returncode == 0, completed.stderr
+    assert "python -m psi6 dev" in completed.stdout
+    assert "python -m psi6 inspect" in completed.stdout
+
+
+def _wait_for_inspect_health(timeout_s: float = 8.0) -> None:
+    deadline = time.time() + timeout_s
+    last_error = "检查口尚未就绪"
+    while time.time() < deadline:
+        try:
+            with urlopen(
+                f"http://{DEFAULT_INSPECT_HOST}:{DEFAULT_INSPECT_PORT}/health",
+                timeout=0.3,
+            ) as response:
+                if response.status == 200:
+                    return
+        except (URLError, TimeoutError, OSError) as exc:
+            last_error = str(exc)
+        time.sleep(0.1)
+    raise AssertionError(f"dev 检查口没有打开：{last_error}")
+
+
+def test_inspect_cli_live_json_and_shot(tmp_path: Path) -> None:
+    env = _cli_env()
+    proc = subprocess.Popen(
+        [sys.executable, "-m", "psi6", "dev", str(_TEMPLATE)],
+        env=env,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+    try:
+        _wait_for_inspect_health()
+        live = subprocess.run(
+            [sys.executable, "-m", "psi6", "inspect", "--live", "--json"],
+            check=False,
+            capture_output=True,
+            text=True,
+            env=env,
+            timeout=15,
+        )
+        assert live.returncode == 0, live.stderr
+        payload = json.loads(live.stdout)
+        texts = _walk_texts(payload)
+        assert "开始" in texts
+        assert "取消" in texts
+        assert payload["tokens"]["color_primary"] == "#4d7c5a"
+        desk = next(item for item in payload["windows"] if item["title"] == "Desk")
+        assert desk["geometry"]["width"] > 0
+        assert desk["geometry"]["height"] > 0
+
+        shot = tmp_path / "live-inspect.png"
+        pictured = subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "psi6",
+                "inspect",
+                "--live",
+                "--shot",
+                str(shot),
+            ],
+            check=False,
+            capture_output=True,
+            text=True,
+            env=env,
+            timeout=15,
+        )
+        assert pictured.returncode == 0, pictured.stderr
+        assert shot.read_bytes().startswith(_PNG_MAGIC)
+    finally:
+        proc.terminate()
+        try:
+            proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait(timeout=5)

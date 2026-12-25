@@ -100,6 +100,19 @@ Qt Widgets 是保留模式：每个 widget 对应一个原生窗口，对象树�
 
 在模板目录执行（用已装好的解释器，不要在模板里单独 `uv sync`）：`python app.py --check`。退出码 0：规范通过、主题已加载、有「开始」「取消」、任务 `succeeded`；规范问题、失败或取消返回 2。
 
+开发时用热重载，不必关进程。`dev` / `inspect` 不进 `psi6.api.STABLE`：
+
+```powershell
+python -m psi6 dev [目录]
+python -m psi6 inspect [目录] --json
+python -m psi6 inspect --live --json
+python -m psi6 inspect --shot artifacts/inspect.png
+```
+
+`dev` 监视项目 `.py`。只改 `theme.py` 时窗口留下并立刻换肤；改 `window.py` / `job.py` 时重建窗口，进程、`App` 和进行中的任务留下。语法错误时旧窗口还在，错误写到状态栏和 stderr。`window.py` 的 `build(app)` 要按 `active_handles()` 恢复开始、取消和进度，不要假设任务只在本窗口里启动。
+
+`inspect [目录] --json` 启动项目窗口，导出控件树、当前 `color_primary` 和窗口尺寸后退出。`--live` 读正在跑的 `dev` 进程（`127.0.0.1:17321`）。`--shot` 写出真实窗口 PNG。普通 `app.run()` 不会打开检查口。
+
 ## 页面控件（按需）
 
 选控件前先查索引，不要凭记忆猜导入路径：`python -m psi6 catalog`（`--json` 给脚本，`catalog DataTable` 查单个）。
@@ -171,7 +184,7 @@ uv run python -m psi6.examples.custom_theme --check
 uv run python -m psi6.examples.task_status --check
 ```
 
-对照窗口：`python -m psi6 kit`（概览到动效，默认浅色石墨铜）；状态矩阵和四种主题组合在 `python -m psi6 kit --workbench`；整页参考 `python -m psi6`（文件索引）。
+对照窗口：`python -m psi6 kit`（概览到动效，默认浅色石墨铜）；状态矩阵和四种主题组合在 `python -m psi6 kit --workbench`；整页参考 `python -m psi6`（文件索引）。改完页面后用 `python -m psi6 inspect [目录] --json` 核对「开始」「取消」、token 和窗口尺寸，再用 `--shot` 看真实窗口截图。
 
 业务仓库提交前跑规范检查（AST，不运行代码）：找直接 `QApplication`、手写 `QThread`、直接 `QFileDialog`、内联 QSS、`processEvents`、私有导入，以及 **PSI008 生命周期违规**；`as` 别名按原名判断，坏路径报 PSI007。模板 `--check` 已内置：
 

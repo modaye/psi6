@@ -2,6 +2,8 @@
 
 ## 0.8.0
 
+- **开发态热重载与界面检查。** `python -m psi6 dev [目录]` 监视项目：改 `theme.py` 就地换肤且窗口不关，改 `window.py` / `job.py` 重建窗口并保留进程和进行中的任务；语法错误时旧窗口留下并报错。`python -m psi6 inspect [目录] --json` 启动窗口并导出控件树、token 和尺寸；`--live` 读取正在跑的 `dev` 进程（`127.0.0.1:17321`）；`--shot` 写出真实窗口 PNG。`dev` / `inspect` 不进 `psi6.api.STABLE`。
+
 - **新增 `TreeTable`：带表头排序的层级结果表。** `TreeView` 之上加排序：点表头或 `sort_by(key, descending=)` 按某一列重排**同一父节点下的兄弟**，父子的包含关系不变；点击循环升 → 降 → 还原，节奏与 `DataTable` 一致。排序键的取值规则也同 `DataTable`（数字、文本各自成组，空值最后），只改显示顺序，`set_nodes` 给出的 `children` 原始顺序不被改写；排序前后保留选中的节点、当前节点、展开状态与滚动位置。筛选保留祖先链、懒加载（`child_loader` 取回的子节点同样按当前规则排）、busy、空态、右键菜单全部继承 `TreeView`。`_TreeModel` 只加了一个 `sorter` 钩子，`TreeView` 自身行为不变。规范见 `docs/design/0.8.0/09-tree-table.md`。
 
 - **新增 `Chart` / `ChartSeries`：柱状与折线统计图。** 与 `Sparkline`（卡片内迷你趋势）分工：`Chart` 是正文里的正式图表——类目标签、最多 3 条水平网格线、悬停整列提亮 + `QToolTip` 读数、顶部图例点选显隐系列（隐藏后比例按可见系列重算）。纯 `QPainter` 自绘，不引第三方图表库，也不做轴引擎、缩放或动画。系列色只收语义名 `primary` / `success` / `warning` / `info` / `danger`，映射到同名 token，控件里不混色；超过 5 个系列或取值数与类目不符抛 `ValueError`（提示改用 `DataTable`）。含负值时基线画在数值 0 处，柱子向下；空态内绘「暂无数据」。换肤由 `PaletteChange` / `StyleChange` 触发整体重画。规范见 `docs/design/0.8.0/10-chart.md`。
