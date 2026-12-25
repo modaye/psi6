@@ -12,18 +12,37 @@ from psi6.examples import task_job
 from psi6.runtime.tasks import TaskRunner, TaskStatus
 
 
-def test_gallery_lists_examples_as_json() -> None:
-    completed = subprocess.run(
-        [sys.executable, "-m", "psi6", "gallery", "--json"],
+def _run_psi6(*args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, "-m", "psi6", *args],
         check=False,
         capture_output=True,
         text=True,
+        encoding="utf-8",
         timeout=30,
     )
+
+
+def test_gallery_lists_examples_as_json() -> None:
+    completed = _run_psi6("--json")
     assert completed.returncode == 0
     entries = json.loads(completed.stdout)
-    assert {item["id"] for item in entries} >= {"quick-start", "task", "dashboard"}
+    ids = {item["id"] for item in entries}
+    assert ids >= {"quick-start", "task", "dashboard", "showroom", "workbench", "file-index"}
     assert all(item["category"] and item["description"] for item in entries)
+
+
+def test_gallery_alias_lists_the_same_json() -> None:
+    default = json.loads(_run_psi6("--json").stdout)
+    aliased = json.loads(_run_psi6("gallery", "--json").stdout)
+    assert default == aliased
+
+
+def test_removed_demo_commands_are_rejected() -> None:
+    for command in ("kit", "file_index"):
+        completed = _run_psi6(command)
+        assert completed.returncode == 2
+        assert "python -m psi6" in completed.stderr
 
 
 def test_examples_use_public_imports() -> None:
@@ -46,20 +65,14 @@ def test_examples_use_public_imports() -> None:
 
 
 def test_example_checks_return_zero() -> None:
-    """单独进程里跑 --check，避免 QApplication.quit 拆掉测试用的事件循环。"""
+    """单独进程里跑画廊 --check，避免 QApplication.quit 拆掉测试用的事件循环。"""
 
-    for module in (
-        "psi6.examples.minimal",
-        "psi6.examples.task_job",
-        "psi6.examples.custom_theme",
-        "psi6.examples.task_status",
-    ):
-        completed = subprocess.run(
-            [sys.executable, "-m", module, "--check"],
-            check=False,
-            timeout=30,
-        )
-        assert completed.returncode == 0, module
+    completed = subprocess.run(
+        [sys.executable, "-m", "psi6", "--check"],
+        check=False,
+        timeout=60,
+    )
+    assert completed.returncode == 0
 
 
 def test_task_job_failure_is_on_the_handle(qtbot) -> None:

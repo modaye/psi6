@@ -11,11 +11,11 @@
 - **已验证**：Windows 本机，常规 DPI
 - **待补验证**：macOS、Linux，以及高 DPI（150%+）缩放——交互与视觉尚未在这些环境完整跑过。CI 已在三平台执行 wheel 冒烟测试，但功能/视觉验证待补。
 
-## 安装\r\n\r\n`powershell\r\npip install psi6\r\npython -m psi6 gallery\r\n`\r\n
+## 安装
 
 ```powershell
 pip install psi6
-python -m psi6 kit
+python -m psi6
 ```
 
 ## 5 分钟快速开始
@@ -41,15 +41,15 @@ raise SystemExit(app.run(window))
 
 开始和取消是分开的按钮。进度没有指定位置时，用 `StatusProgress(window.statusBar())`。不要把开始、取消和进度排成一行。
 
-组件目录里先看 **壳**、**检查**、**密度**。`python -m psi6` 打开文件索引，用来看开始、取消、状态栏进度和日志怎么接在一起，不是要复制的行业模板。
+`python -m psi6` 打开示例画廊。文件索引、样例工作台、组件目录都从画廊卡片进入，不再各占一条演示命令。
 
-`python -m psi6 gallery 打开统一示例入口；python -m psi6 kit 保留为组件工作台，默认命令仍打开文件索引示例。\r\n\r\nAgent 路径：先用 catalog --json 查控件，再看 gallery 示例，完成后用 check <目录> 检查约束。\r\n\r\npython -m psi6 catalog --json` 输出全部公开控件、构造参数和适用场景，Agent 不必读源码就能选控件。`python -m psi6 check <目录>` 检查业务代码有没有直接创建 `QApplication`、手写 `QThread`、调用 `QFileDialog` 或写内联 QSS。`python -m psi6 theme --check` 检查内置主题的对比度，`--json` 输出 token 和诊断。
+Agent 路径：先用 `catalog --json` 查控件，再看画廊示例，完成后用 `check <目录>` 检查约束。`python -m psi6 catalog --json` 输出全部公开控件、构造参数和适用场景，Agent 不必读源码就能选控件。`python -m psi6 check <目录>` 检查业务代码有没有直接创建 `QApplication`、手写 `QThread`、调用 `QFileDialog` 或写内联 QSS。`python -m psi6 theme --check` 检查内置主题的对比度，`--json` 输出 token 和诊断。
 
 浅色和深色是同一套石墨铜。画布暖白或暖炭，主色是铜，成功是绿。`style` 只选 `modern` 或 `compact`。
 
 ## 外观
 
-`python -m psi6 kit` 打开样例。浅色画布是暖白，铜只用在主操作、焦点和选中上。深色是同一套角色。
+画廊里的「样例工作台」使用默认浅色，也就是石墨铜。铜只用在主操作、焦点和选中上。深色是同一套角色。
 
 ![浅色概览](docs/images/showroom-light.png)
 
@@ -249,7 +249,7 @@ app.set_focus_ring(True)     # 运行时开关，立即重套主题
 
 Qt 样式表没有 `outline`，也画不出填充和环之间的缝。父级表面缝因此在环的外侧。错误字段聚焦时保留红色控件边，错误句子仍在字段下。
 
-样例 `python -m psi6 kit` 使用默认浅色，也就是石墨铜。带状态矩阵的组件目录是 `python -m psi6 kit --workbench`，主题页可以现场关闭或打开焦点环。
+画廊里的「样例工作台」使用默认浅色，也就是石墨铜。「组件目录」带状态矩阵，主题页可以现场关闭或打开焦点环。
 
 ## 多视图文档与面板布局
 
@@ -354,21 +354,10 @@ picker.columns_changed.connect(table.set_visible_columns)
 先打开**示例画廊**挑一个用例，像 web UI 那样看 psi6 能拼出什么：
 
 ```powershell
-python -m psi6 gallery
+python -m psi6
 ```
 
-画廊按「入门 / 数据与任务 / 组件 / 场景」分组列出用例卡片，点开即用；右上角切换浅色 / 深色 / 紧凑，所有已开窗口一起换肤。三个「场景」用例（数据看板、偏好设置、即时对话）演示组件怎么拼成真实界面。
-
-安装后可单独核对各示例能否启动：
-
-```powershell
-python -m psi6.examples.minimal --check
-python -m psi6.examples.task_job --check
-python -m psi6.examples.custom_theme --check
-python -m psi6.examples.task_status --check
-```
-
-`python -m psi6 kit` 打开样例工作台；`python -m psi6 kit --workbench` 打开组件与主题预览；`python -m psi6 file_index` 看开始/取消/状态栏进度/日志如何组合在一个窗口里。
+画廊按「入门 / 数据与任务 / 组件 / 场景」分组列出用例卡片，点开即用；右上角切换浅色 / 深色 / 紧凑，所有已开窗口一起换肤。样例工作台、组件目录、文件索引和三个场景页都从这里进。`python -m psi6 --json` 列出用例，`python -m psi6 --check` 做安装验收。
 
 关窗口、点取消、应用退出是三件事。
 

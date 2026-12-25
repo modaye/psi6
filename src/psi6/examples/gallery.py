@@ -1,6 +1,6 @@
 """示例画廊：像 web UI 一样列出用例，点开即看 psi6 的组件与组合。
 
-``python -m psi6 gallery`` 打开一个首屏，按「入门 / 数据与任务 / 组件 / 场景」
+``python -m psi6`` 打开一个首屏，按「入门 / 数据与任务 / 组件 / 场景」
 分组列出可点击的用例卡片。点击卡片会复用同一个 ``App`` 打开对应窗口——
 主题切换时所有已开的窗口一起换肤。``custom_theme`` 因为是演示自定义主题本身，
 单独起一个进程，好让它的绿色主题不被画廊主题盖掉。
@@ -33,6 +33,7 @@ from PySide6.QtWidgets import (
 from psi6 import App, DesktopWindow
 from psi6.examples import file_index, minimal, task_job, task_status
 from psi6.examples.kit import KitWindow
+from psi6.examples.showroom import Showroom
 from psi6.theme.builtin import Compact
 from psi6.ui.banner import Banner
 from psi6.ui.chat import Composer, MessageList
@@ -391,7 +392,13 @@ def _build_task_status(app: App) -> QWidget:
     return task_status.build(app)[0]
 
 
-def _build_kit(app: App) -> QWidget:
+def _build_showroom(app: App) -> QWidget:
+    return Showroom(app)
+
+
+def _build_workbench(app: App) -> QWidget:
+    # 状态矩阵要画出焦点环，打开组件目录时临时打开。
+    app.set_focus_ring(True)
     return KitWindow(app)
 
 
@@ -449,13 +456,22 @@ _USE_CASES = (
         _build_task_status,
     ),
     UseCase(
-        "kit",
-        "组件总览",
-        "14 页组件目录，含状态矩阵与浅色 / 深色 / 密度切换。",
+        "showroom",
+        "样例工作台",
+        "按令牌、按钮、输入、数据、导航、反馈、容器、动效看默认外观。",
+        "layout-dashboard",
+        "组件",
+        ("组件",),
+        _build_showroom,
+    ),
+    UseCase(
+        "workbench",
+        "组件目录",
+        "状态矩阵与浅色 / 深色 / 密度切换，核对悬停、按下和焦点。",
         "grid",
         "组件",
         ("组件",),
-        _build_kit,
+        _build_workbench,
     ),
     UseCase(
         "dashboard",
@@ -575,21 +591,69 @@ class GalleryWindow(DesktopWindow):
             self._opened.append(window)
 
 
-def main(argv: list[str] | None = None) -> int:
-    """打开示例画廊。``--check`` 显示后立刻退出，供安装验证。"""
+def _configure_stdio() -> None:
+    """Windows 控制台默认是 GBK，画廊 JSON 必须按 UTF-8 写出。"""
 
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if callable(reconfigure):
+            reconfigure(encoding="utf-8")
+
+
+def _case_payload() -> list[dict[str, object]]:
+    return [
+        {
+            "id": case.id,
+            "title": case.title,
+            "description": case.description,
+            "category": case.category,
+            "tags": list(case.tags),
+        }
+        for case in _USE_CASES
+    ]
+
+
+def _run_check(app: App) -> int:
+    """安装验收：主题能加载，画廊和各用例窗口能建起来，示例任务能跑完。"""
+
+    from psi6 import TaskStatus
+    from psi6.examples.custom_theme import Moss
+    from psi6.examples.task_job import succeed
+
+    if Moss().tokens().color_primary != "#4d7c5a":
+        return 2
+    windows: list[QWidget] = [GalleryWindow(app)]
+    for case in _USE_CASES:
+        if case.id == "theme":
+            continue
+        window = case.launcher(app)
+        if isinstance(window, QWidget):
+            windows.append(window)
+    outcome = {"code": 2}
+
+    def finished(_value: object) -> None:
+        outcome["code"] = 0 if handle.status is TaskStatus.SUCCEEDED else 2
+        app.qt_app.quit()
+
+    handle = app.runner.submit(
+        succeed,
+        on_succeeded=finished,
+        on_failed=lambda _message: finished(None),
+    )
+    QTimer.singleShot(15_000, app.qt_app.quit)
+    app.run(windows[0])
+    for window in windows:
+        window.close()
+    return int(outcome["code"])
+
+
+def main(argv: list[str] | None = None) -> int:
+    """打开示例画廊。``--check`` 做安装验收，``--json`` 列出用例。"""
+
+    _configure_stdio()
     args = sys.argv[1:] if argv is None else argv
     if "--list" in args or "--json" in args:
-        cases = [
-            {
-                "id": case.id,
-                "title": case.title,
-                "description": case.description,
-                "category": case.category,
-                "tags": list(case.tags),
-            }
-            for case in _USE_CASES
-        ]
+        cases = _case_payload()
         if "--json" in args:
             print(json.dumps(cases, ensure_ascii=False, indent=2))
         else:
@@ -600,10 +664,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     app = App("psi6-gallery", theme="light")
     _ = app.qt_app  # 先确保 QApplication 与 token 就绪，品牌图标才能取到正确反色
-    window = GalleryWindow(app)
     if "--check" in args:
-        QTimer.singleShot(0, app.qt_app.quit)
-    return app.run(window)
+        return _run_check(app)
+    return app.run(GalleryWindow(app))
 
 
 if __name__ == "__main__":

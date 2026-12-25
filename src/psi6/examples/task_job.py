@@ -1,6 +1,6 @@
 """后台任务：进度在状态栏，取消是单独的按钮。
 
-``python -m psi6.examples.task_job --check`` 跑通成功路径后退出。
+从画廊「后台任务」卡片打开。安装验收走 ``python -m psi6 --check``。
 取消只是请求。工作函数返回或抛出 ``InterruptedError`` 后，状态才结束。
 应用退出时 ``App`` 会 ``runner.shutdown()``，不会杀掉线程。
 """

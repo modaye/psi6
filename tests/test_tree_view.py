@@ -193,3 +193,20 @@ def test_deep_hierarchy_parent_navigation(qtbot: QtBot) -> None:
     assert tree._tree.isExpanded(g_index)
     assert tree._tree.isExpanded(src)
     assert tree._tree.isExpanded(pkg)
+
+
+def test_find_index_skips_filtered_nodes(qtbot: QtBot) -> None:
+    tree = TreeView([TreeColumn("name")])
+    qtbot.addWidget(tree)
+    tree.set_nodes(_sample_tree())
+    found = tree._find_index("b")
+    assert found.isValid()
+    assert found.internalPointer().id == "b"
+    tree.set_filter("docs")
+    assert not tree._find_index("b").isValid()
+    docs = tree._find_index("docs")
+    assert docs.isValid() and docs.row() == 0
+    tree.set_filter("")
+    restored = tree._find_index("b")
+    assert restored.isValid()
+    assert restored.parent().internalPointer().id == "src"

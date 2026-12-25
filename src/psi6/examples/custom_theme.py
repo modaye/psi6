@@ -1,4 +1,4 @@
-"""用 Python 类定义主题。``python -m psi6.examples.custom_theme --check``。"""
+"""用 Python 类定义主题。画廊「主题定制」会单独起这个窗口。"""
 
 from __future__ import annotations
 

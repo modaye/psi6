@@ -1,4 +1,4 @@
-"""最小桌面窗口。``python -m psi6.examples.minimal --check`` 打开后立即退出。"""
+"""最小桌面窗口。从画廊「最小窗口」卡片打开。"""
 
 from __future__ import annotations
 

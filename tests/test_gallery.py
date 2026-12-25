@@ -14,6 +14,7 @@ from psi6.examples.gallery import (
     build_settings,
 )
 from psi6.examples.kit import KitWindow
+from psi6.examples.showroom import Showroom
 from psi6.ui.chat import Composer
 from psi6.ui.tab_view import TabView
 from psi6.ui.workspace import Workspace
@@ -42,6 +43,7 @@ def test_examples_build(app, qtbot) -> None:
         lambda: task_job.build(app),
         lambda: task_status.build(app)[0],
         lambda: KitWindow(app),
+        lambda: Showroom(app),
     ):
         window = builder()
         qtbot.add_widget(window)

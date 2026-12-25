@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import time
+
 from PySide6.QtCore import QModelIndex, QPoint, Qt
 from pytestqt.qtbot import QtBot
 
@@ -162,3 +164,75 @@ def test_context_menu_target_uses_tree(qtbot: QtBot) -> None:
     target = table._context_menu_target(QPoint(4, 10))
     assert target is not None and target.key == "src"
     assert Qt.ItemFlag.ItemIsSelectable in table._model.flags(table._find_index("src"))
+
+
+def _wide_tree(roots: int, children: int) -> list[TreeNode]:
+    return [
+        TreeNode(
+            id=f"r{root}",
+            data={"name": f"root-{root}", "size": root},
+            children=[
+                TreeNode(
+                    id=f"r{root}-c{child}",
+                    data={"name": f"child-{root}-{child}", "size": child},
+                )
+                for child in range(children)
+            ],
+        )
+        for root in range(roots)
+    ]
+
+
+def test_find_index_tracks_row_after_sort(qtbot: QtBot) -> None:
+    table = TreeTable([TreeColumn("name"), TreeColumn("size")])
+    qtbot.addWidget(table)
+    table.set_nodes(_sample_tree())
+    table.sort_by("size")
+    readme = table._find_index("readme")
+    src = table._find_index("src")
+    alpha = table._find_index("a")
+    assert readme.isValid() and readme.row() == 0
+    assert src.isValid() and src.row() == 2
+    assert alpha.isValid() and alpha.row() == 0
+    assert alpha.parent().internalPointer().id == "src"
+    table.set_filter("docs")
+    assert not table._find_index("src").isValid()
+    assert table._find_index("docs").isValid()
+    assert not table._find_index("missing").isValid()
+
+
+def test_find_index_many_lookups_stay_responsive(qtbot: QtBot) -> None:
+    """上万节点时按 id 查找必须走索引，不能每次从根递归扫整棵树。"""
+
+    table = TreeTable([TreeColumn("name"), TreeColumn("size")])
+    qtbot.addWidget(table)
+    table.set_nodes(_wide_tree(200, 50))
+    # 取每组最后一个孩子：旧实现每次都要从根扫到树尾，足以暴露平方级查找。
+    ids = [f"r{root}-c49" for root in range(200)]
+    started = time.perf_counter()
+    for node_id in ids:
+        index = table._find_index(node_id)
+        assert index.isValid()
+        assert index.internalPointer().id == node_id
+    elapsed = time.perf_counter() - started
+    assert elapsed < 0.25
+
+
+def test_sort_restores_many_expanded_nodes_quickly(qtbot: QtBot) -> None:
+    """排序后要恢复大量展开节点；定位这些节点不能再平方级搜索。"""
+
+    table = TreeTable([TreeColumn("name"), TreeColumn("size")])
+    qtbot.addWidget(table)
+    table.set_nodes(_wide_tree(200, 50))
+    table._expanded = {f"r{root}" for root in range(200)} | {
+        f"r{root}-c49" for root in range(200)
+    }
+    started = time.perf_counter()
+    table.sort_by("size")
+    elapsed = time.perf_counter() - started
+    # 查找本身已是索引；剩下的时间主要是把展开状态写回 QTreeView。
+    assert elapsed < 0.6
+    child = table._find_index("r0-c49")
+    assert child.isValid()
+    assert child.parent().internalPointer().id == "r0"
+    assert table._tree.isExpanded(table._find_index("r0"))

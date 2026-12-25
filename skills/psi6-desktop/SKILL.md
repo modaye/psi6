@@ -165,13 +165,10 @@ Qt Widgets 是保留模式：每个 widget 对应一个原生窗口，对象树�
 
 ```powershell
 uv run pytest
-uv run python -m psi6.examples.minimal --check
-uv run python -m psi6.examples.task_job --check
-uv run python -m psi6.examples.custom_theme --check
-uv run python -m psi6.examples.task_status --check
+uv run python -m psi6 --check
 ```
 
-对照窗口：`python -m psi6 kit`（概览到动效，默认浅色石墨铜）；状态矩阵和四种主题组合在 `python -m psi6 kit --workbench`；整页参考 `python -m psi6`（文件索引）。
+对照窗口：`python -m psi6` 打开画廊。样例工作台、组件目录和文件索引都从画廊卡片进入。
 
 业务仓库提交前跑规范检查（AST，不运行代码）：找直接 `QApplication`、手写 `QThread`、直接 `QFileDialog`、内联 QSS、`processEvents`、私有导入，以及 **PSI008 生命周期违规**；`as` 别名按原名判断，坏路径报 PSI007。模板 `--check` 已内置：
 

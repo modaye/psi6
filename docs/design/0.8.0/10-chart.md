@@ -70,7 +70,7 @@ chart.series_toggled.connect(...)    # 图例点击显隐系列
 
 ## 6 验收
 
-1. `python -m psi6 kit` 在合适页（或新「图表」页）展示柱状 / 折线 / 多系列 / 空态，
+1. 画廊「组件目录」在合适页（或新「图表」页）展示柱状 / 折线 / 多系列 / 空态，
    浅 / 深 × `modern` / `compact` 真实窗口截图过审。
 2. `catalog` 新增 `Chart` / `ChartSeries` 条目，写明与 `Sparkline` 的分工，
    `tests/test_catalog.py` 断言交叉引用。

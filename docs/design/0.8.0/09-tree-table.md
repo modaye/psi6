@@ -68,7 +68,7 @@ nodes = table.selected_nodes       # 当前选中节点列表
 
 ## 6 验收
 
-1. `python -m psi6 kit` 增加「树表」页，浅 / 深 × `modern` / `compact` 真实窗口截图
+1. 画廊「组件目录」增加「树表」页，浅 / 深 × `modern` / `compact` 真实窗口截图
    过审（不凭样式表字符串宣布完成）。
 2. `catalog` 新增 `TreeTable` 条目，写明与 `TreeView` / `DataTable` 的分工，
    `tests/test_catalog.py` 断言交叉引用。

@@ -1,5 +1,9 @@
 # 迁移
 
+## 演示入口
+
+`python -m psi6` 现在打开示例画廊，不再打开文件索引。`python -m psi6 kit`、`python -m psi6 kit --workbench`、`python -m psi6.examples.* --check` 已移除。看样例用画廊卡片；安装验收用 `python -m psi6 --check`；列出用例用 `python -m psi6 --json`。
+
 ## 从 0.7 迁到 0.8
 
 0.8 只新增名字，不改既有 API 的职责。
@@ -111,10 +115,7 @@ from psi6 import (
 安装后运行：
 
 ```powershell
-python -m psi6.examples.minimal --check
-python -m psi6.examples.task_job --check
-python -m psi6.examples.custom_theme --check
-python -m psi6.examples.task_status --check
+python -m psi6 --check
 ```
 
 新项目可从 `skills/psi6-desktop/template/` 复制 `app.py` 和 `theme.py`。该目录不是运行时依赖。

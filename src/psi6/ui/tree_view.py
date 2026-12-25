@@ -101,20 +101,52 @@ class _TreeModel(QAbstractItemModel):
         self._parents: dict[int, TreeNode | None] = {}
         # id(node) -> node 本身，便于由父键找回节点
         self._by_id: dict[int, TreeNode] = {}
+        # TreeNode.id -> node。调用方保证整棵树内唯一，查找不再从根递归扫树。
+        self._nodes_by_key: dict[str, TreeNode] = {}
+        # id(node) -> 当前显示兄弟中的行号，排序 / 筛选后重建
+        self._rows: dict[int, int] = {}
         self._roots: list[TreeNode] = []
 
     # -- 数据写入 ----------------------------------------------------------
     def load_source(self, roots: Sequence[TreeNode], *, reset: bool = True) -> None:
         self._source = {_ROOT_KEY: list(roots)}
         self._by_id = {}
+        self._nodes_by_key = {}
         for node in roots:
             self._index_subtree(node)
         self._rebuild_display(reset=reset)
 
     def _index_subtree(self, node: TreeNode) -> None:
         self._by_id[id(node)] = node
+        self._nodes_by_key[node.id] = node
         for child in node.children:
             self._index_subtree(child)
+
+    def node_by_key(self, node_id: str) -> TreeNode | None:
+        """按 ``TreeNode.id`` 取节点；尚未加载或不存在时返回 ``None``。"""
+
+        return self._nodes_by_key.get(node_id)
+
+    def index_for(self, node: TreeNode) -> QModelIndex:
+        """当前显示树里该节点的索引。被筛选隐藏时返回无效索引。"""
+
+        row = self._rows.get(id(node))
+        if row is None:
+            return QModelIndex()
+        return self.createIndex(row, 0, node)
+
+    def _reindex_rows(self) -> None:
+        """按当前 ``_roots`` / ``_display`` 重建行号，供按 id 定位使用。"""
+
+        rows: dict[int, int] = {}
+
+        def walk(nodes: Sequence[TreeNode]) -> None:
+            for row, node in enumerate(nodes):
+                rows[id(node)] = row
+                walk(self._display.get(id(node), []))
+
+        walk(self._roots)
+        self._rows = rows
 
     # -- 筛选后的显示结构 ------------------------------------------------
     def _rebuild_display(self, *, reset: bool) -> None:
@@ -123,6 +155,7 @@ class _TreeModel(QAbstractItemModel):
         self._display = {_ROOT_KEY: []}
         self._parents = {}
         self._roots = self._filter_children(self._source[_ROOT_KEY], None)
+        self._reindex_rows()
         if reset:
             self.endResetModel()
 
@@ -166,14 +199,11 @@ class _TreeModel(QAbstractItemModel):
         parent_node = self._parents.get(id(node))
         if parent_node is None:
             return QModelIndex()
-        grandparent_node = self._parents.get(id(parent_node))
-        siblings = (
-            self._roots if grandparent_node is None else self._display.get(id(grandparent_node), [])
-        )
-        if parent_node in siblings:
-            # 用「父节点自身」在其兄弟中的行号，而不是子节点的行号
-            return self.createIndex(siblings.index(parent_node), 0, parent_node)
-        return QModelIndex()
+        row = self._rows.get(id(parent_node))
+        if row is None:
+            return QModelIndex()
+        # 用「父节点自身」在其兄弟中的行号，而不是子节点的行号
+        return self.createIndex(row, 0, parent_node)
 
     def rowCount(self, parent: QModelIndex | QPersistentModelIndex | None = None) -> int:
         if parent is None or not parent.isValid():
@@ -258,6 +288,7 @@ class _TreeModel(QAbstractItemModel):
             self._parents.update({id(c): None for c in children})
         else:
             self._parents.update({id(c): node for c in children})
+        self._reindex_rows()
         if last >= first:
             self.endInsertRows()
 
@@ -489,18 +520,12 @@ class TreeView(QWidget):
             header.setStretchLastSection(True)
 
     def _find_index(self, node_id: str) -> QModelIndex:
-        return self._search(QModelIndex(), node_id)
+        """按 ``TreeNode.id`` 定位当前显示中的节点。隐藏或不存在时返回无效索引。"""
 
-    def _search(self, parent: QModelIndex, node_id: str) -> QModelIndex:
-        for row in range(self._model.rowCount(parent)):
-            index = self._model.index(row, 0, parent)
-            node = index.internalPointer()
-            if node is not None and node.id == node_id:
-                return index
-            deeper = self._search(index, node_id)
-            if deeper.isValid():
-                return deeper
-        return QModelIndex()
+        node = self._model.node_by_key(node_id)
+        if node is None:
+            return QModelIndex()
+        return self._model.index_for(node)
 
     def _activate_index(self, index: QModelIndex) -> None:
         node = index.internalPointer()

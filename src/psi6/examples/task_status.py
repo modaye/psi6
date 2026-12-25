@@ -1,4 +1,4 @@
-"""把任务状态留在状态栏。``python -m psi6.examples.task_status --check``。"""
+"""把任务状态留在状态栏。从画廊「任务状态」卡片打开。"""
 
 from __future__ import annotations
 
