@@ -45,6 +45,8 @@ raise SystemExit(app.run(window))
 
 `python -m psi6 gallery 打开统一示例入口；python -m psi6 kit 保留为组件工作台，默认命令仍打开文件索引示例。\r\n\r\nAgent 路径：先用 catalog --json 查控件，再看 gallery 示例，完成后用 check <目录> 检查约束。\r\n\r\npython -m psi6 catalog --json` 输出全部公开控件、构造参数和适用场景，Agent 不必读源码就能选控件。`python -m psi6 check <目录>` 检查业务代码有没有直接创建 `QApplication`、手写 `QThread`、调用 `QFileDialog` 或写内联 QSS。`python -m psi6 theme --check` 检查内置主题的对比度，`--json` 输出 token 和诊断。
 
+开发项目时用 `python -m psi6 dev [目录]` 监视模板约定的 `theme.py` / `window.py` / `job.py`。只改主题时窗口不关；改页面则重建窗口，进程和进行中的任务留下。核对界面用 `python -m psi6 inspect [目录] --json`，读正在跑的 `dev` 用 `inspect --live --json`，截图用 `inspect --shot artifacts/inspect.png`。这两条命令不进 `psi6.api.STABLE`。
+
 浅色和深色是同一套石墨铜。画布暖白或暖炭，主色是铜，成功是绿。`style` 只选 `modern` 或 `compact`。
 
 ## 外观
@@ -387,6 +389,8 @@ uv run pytest --cov=psi6   # 覆盖率低于 80% 会失败
 uv run ruff check .
 uv run mypy
 ```
+
+改窗口时在项目目录跑 `python -m psi6 dev`。一次性核对用 `python -m psi6 inspect . --json`；`dev` 已经开着时用 `python -m psi6 inspect --live --json`。截图：`python -m psi6 inspect --shot artifacts/inspect.png`。
 
 ## 许可证
 

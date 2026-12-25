@@ -394,3 +394,93 @@ def test_rebuilt_window_keeps_start_button(qtbot: QtBot, project: Path, tmp_path
     labels = {button.text() for button in session.window.findChildren(QPushButton)}
     assert "开始" in labels
     session.stop()
+
+
+def test_window_change_rebuilds_button_text(qtbot: QtBot, project: Path, tmp_path: Path) -> None:
+    session = _session(qtbot, project, tmp_path)
+    old = session.window
+
+    _write(
+        project / "window.py",
+        """
+        from psi6 import App, DesktopWindow
+        from psi6.ui.buttons import ghost_button, primary_button
+
+        def build(app: App) -> DesktopWindow:
+            window = DesktopWindow(title="按钮已换")
+            start = primary_button("执行")
+            cancel = ghost_button("停止")
+            window.set_body(start)
+            window.statusBar().addPermanentWidget(cancel)
+            return window
+        """,
+    )
+    assert session.reload_now() is True
+    new = session.window
+    assert new is not None
+    assert new is not old
+    assert new.windowTitle() == "按钮已换"
+    labels = {button.text() for button in new.findChildren(QPushButton)}
+    assert "执行" in labels
+    assert "停止" in labels
+    qtbot.addWidget(new)
+    session.stop()
+
+
+def test_rebuilt_window_shows_inflight_progress(
+    qtbot: QtBot, project: Path, tmp_path: Path
+) -> None:
+    session = _session(qtbot, project, tmp_path)
+    import job
+
+    job.GATE.clear()
+    handle = session.app.runner.submit(job.run_job)
+    qtbot.waitUntil(lambda: handle.status is TaskStatus.RUNNING, timeout=3000)
+
+    _write(
+        project / "window.py",
+        """
+        from psi6 import App, DesktopWindow
+        from psi6.ui.buttons import ghost_button, primary_button
+        from psi6.ui.status_progress import StatusProgress
+
+        def build(app: App) -> DesktopWindow:
+            window = DesktopWindow(title="进行中")
+            progress = StatusProgress(window.statusBar())
+            start = primary_button("开始")
+            cancel = ghost_button("取消")
+            handles = app.runner.active_handles()
+            if app.runner.is_busy() and handles:
+                current = handles[-1]
+                start.setEnabled(False)
+                cancel.setEnabled(not current.cancel_requested)
+                snapshot = current.progress
+                if snapshot is None:
+                    progress.set_progress(0, 0, "进行中")
+                else:
+                    progress.set_progress(*snapshot)
+            else:
+                cancel.setEnabled(False)
+                window.statusBar().showMessage("就绪")
+            window.set_body(start)
+            window.statusBar().addPermanentWidget(cancel)
+            return window
+        """,
+    )
+    assert session.reload_now() is True
+    new = session.window
+    assert new is not None
+    labels = {button.text(): button.isEnabled() for button in new.findChildren(QPushButton)}
+    assert labels["开始"] is False
+    assert labels["取消"] is True
+    assert "等待" in new.statusBar().currentMessage()
+    assert handle in session.app.runner.active_handles()
+    job.GATE.set()
+    qtbot.waitUntil(lambda: handle.status is TaskStatus.SUCCEEDED, timeout=3000)
+    qtbot.addWidget(new)
+    session.stop()
+
+
+def test_dev_cli_help(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["--help"]) == 0
+    assert "python -m psi6 dev" in capsys.readouterr().out

@@ -1,20 +1,28 @@
 """运行中界面的只读检查。
 
 导出当前进程的主题、token、顶层窗口和控件树，供开发态核对实现。
-检查口默认关闭，只绑定 ``127.0.0.1``，由后续 ``dev`` 命令打开。
+检查口默认关闭，只绑定 ``127.0.0.1``，由 ``python -m psi6 dev`` 打开。
+
+命令行：
+
+- ``python -m psi6 inspect [目录] --json``：启动项目窗口，导出快照后退出
+- ``python -m psi6 inspect --live --json``：连到正在跑的 ``dev`` 进程
+- ``python -m psi6 inspect --shot PATH``：写出真实窗口 PNG
+
 这不是业务 API，也不进入 ``psi6.api.STABLE``。
 """
 
 from __future__ import annotations
 
 import json
+import sys
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 from urllib.error import URLError
 from urllib.request import urlopen
 
-from PySide6.QtCore import QBuffer, QByteArray, QIODevice, QObject
+from PySide6.QtCore import QBuffer, QByteArray, QEventLoop, QIODevice, QObject, QTimer
 from PySide6.QtGui import QPixmap
 from PySide6.QtNetwork import QHostAddress, QTcpServer, QTcpSocket
 from PySide6.QtWidgets import (
@@ -49,6 +57,7 @@ __all__ = [
     "fetch_live_snapshot",
     "inspect_server_endpoint",
     "inspect_server_running",
+    "main",
     "snapshot_json",
     "snapshot_ui",
     "start_inspect_server",
@@ -65,6 +74,7 @@ class InspectEndpoint:
 
 
 _SERVER: _InspectServer | None = None
+_SETTLE_MS = 50
 
 
 def snapshot_ui(
@@ -194,6 +204,132 @@ def fetch_live_screenshot(
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_bytes(_http_get(bind_host, int(port), "/screenshot"))
     return target
+
+
+def main(argv: list[str] | None = None) -> int:
+    """``python -m psi6 inspect [目录] [--json] [--live] [--shot PATH]``。
+
+    没有 ``--live`` 时按模板约定启动项目窗口，拍完快照后退出。
+    ``--live`` 只连 ``127.0.0.1:17321``，不启动窗口。
+    """
+
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
+    args = list(sys.argv[1:] if argv is None else argv)
+    if args and args[0] in {"-h", "--help"}:
+        _print_help()
+        return 0
+    try:
+        live, as_json, shot, root = _parse_inspect_args(args)
+    except ValueError as exc:
+        sys.stderr.write(f"psi6: {exc}\n")
+        return 2
+    try:
+        if live:
+            return _inspect_live(as_json=as_json, shot=shot)
+        return _inspect_project(root, as_json=as_json, shot=shot)
+    except Exception as exc:
+        sys.stderr.write(f"psi6: inspect 失败：{exc}\n")
+        return 2
+
+
+def _print_help() -> None:
+    sys.stdout.write(
+        "psi6 inspect — 导出当前界面快照\n"
+        "\n"
+        "  python -m psi6 inspect [目录] --json\n"
+        "  python -m psi6 inspect --live --json\n"
+        "  python -m psi6 inspect --shot artifacts/inspect.png\n"
+    )
+
+
+def _parse_inspect_args(args: list[str]) -> tuple[bool, bool, Path | None, Path]:
+    """解析 inspect 参数。返回 ``(live, as_json, shot, root)``。"""
+
+    live = False
+    as_json = False
+    shot: Path | None = None
+    positional: list[str] = []
+    index = 0
+    while index < len(args):
+        arg = args[index]
+        if arg == "--live":
+            live = True
+        elif arg == "--json":
+            as_json = True
+        elif arg == "--shot":
+            index += 1
+            if index >= len(args) or args[index].startswith("-"):
+                raise ValueError("--shot 需要 PNG 路径")
+            shot = Path(args[index])
+        elif arg.startswith("--shot="):
+            value = arg.split("=", 1)[1]
+            if not value:
+                raise ValueError("--shot 需要 PNG 路径")
+            shot = Path(value)
+        elif arg.startswith("-"):
+            raise ValueError(f"未知参数：{arg}")
+        else:
+            positional.append(arg)
+        index += 1
+    if not as_json and shot is None:
+        raise ValueError("inspect 需要 --json 或 --shot")
+    if len(positional) > 1:
+        raise ValueError("inspect 只接受一个目录")
+    root = Path(positional[0] if positional else ".").expanduser().resolve()
+    return live, as_json, shot, root
+
+
+def _inspect_live(*, as_json: bool, shot: Path | None) -> int:
+    """从正在跑的 ``dev`` 检查口读取快照或截图。"""
+
+    if shot is not None:
+        fetch_live_screenshot(shot)
+    if as_json:
+        payload = fetch_live_snapshot()
+        if shot is not None:
+            payload = dict(payload)
+            payload["screenshot"] = str(shot)
+        sys.stdout.write(json.dumps(payload, ensure_ascii=False, indent=2) + "\n")
+    return 0
+
+
+def _inspect_project(root: Path, *, as_json: bool, shot: Path | None) -> int:
+    """启动项目窗口，导出快照或截图后退出。不打开 live 检查口。"""
+
+    from psi6.runtime.reload import DevSession
+
+    session = DevSession(root)
+    try:
+        window = session.prepare()
+        session.app.adopt_window(window)
+        _settle_window(window)
+        if as_json:
+            sys.stdout.write(snapshot_json(session.app, screenshot=shot) + "\n")
+        elif shot is not None:
+            capture_screenshot(shot, window=window)
+        return 0
+    finally:
+        current = session.window
+        if current is not None:
+            current.hide()
+        session.release()
+
+
+def _settle_window(window: object) -> None:
+    """显示窗口并等一拍，让布局和绘制完成后再抓快照。"""
+
+    if not isinstance(window, QWidget):
+        raise TypeError("inspect 需要窗口控件")
+    window.show()
+    window.raise_()
+    qt = QApplication.instance()
+    if isinstance(qt, QApplication):
+        qt.processEvents()
+    loop = QEventLoop()
+    QTimer.singleShot(_SETTLE_MS, loop.quit)
+    loop.exec()
 
 
 class _InspectServer(QObject):
