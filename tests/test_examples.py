@@ -13,11 +13,14 @@ from psi6.runtime.tasks import TaskRunner, TaskStatus
 
 
 def test_gallery_lists_examples_as_json() -> None:
+    """``python -m psi6`` 按 UTF-8 写出 JSON；Windows 默认 cp1252，这里固定按 UTF-8 读。"""
+
     completed = subprocess.run(
         [sys.executable, "-m", "psi6", "gallery", "--json"],
         check=False,
         capture_output=True,
         text=True,
+        encoding="utf-8",
         timeout=30,
     )
     assert completed.returncode == 0

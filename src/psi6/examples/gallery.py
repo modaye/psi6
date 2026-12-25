@@ -578,6 +578,9 @@ class GalleryWindow(DesktopWindow):
 def main(argv: list[str] | None = None) -> int:
     """打开示例画廊。``--check`` 显示后立刻退出，供安装验证。"""
 
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
     args = sys.argv[1:] if argv is None else argv
     if "--list" in args or "--json" in args:
         cases = [
