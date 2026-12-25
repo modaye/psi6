@@ -92,6 +92,16 @@ _USAGE: dict[str, tuple[str, str, str]] = {
         "放进 ``ChangeList``。",
         "可编辑的文件清单。",
     ),
+    "Chart": (
+        "柱状 / 折线统计图：类目标签、网格线、悬停读数、图例点选显隐。",
+        "结果页要展示带轴标签的统计图时。",
+        "卡片内的迷你趋势（用 ``Sparkline``）；更多维度的数据（用 ``DataTable``）。",
+    ),
+    "ChartSeries": (
+        "图表的一个数据系列，``tone`` 只收语义名映射 token。",
+        "传给 ``Chart.set_series``。",
+        "通用树 / 表模型。",
+    ),
     "CheckItem": (
         "可勾选清单项的数据。",
         "传给 ``CheckList.set_items``。",
@@ -396,7 +406,7 @@ _USAGE: dict[str, tuple[str, str, str]] = {
     "Sparkline": (
         "迷你折线。",
         "``StatCard`` 或监控。",
-        "完整图表。",
+        "带类目标签与图例的统计图（用 ``Chart``）。",
     ),
     "StatCard": (
         "指标卡片。",
@@ -500,13 +510,18 @@ _USAGE: dict[str, tuple[str, str, str]] = {
     ),
     "TreeNode": (
         "``TreeView`` 的层级节点数据。",
-        "传给 ``TreeView.set_nodes``。",
+        "传给 ``TreeView.set_nodes`` / ``TreeTable.set_nodes``。",
         "通用树模型。",
+    ),
+    "TreeTable": (
+        "树表：层级结果表，带表头排序（兄弟节点内重排，层级不变）。",
+        "层级数据要按列排序浏览时；与 ``TreeView`` 共用 ``TreeNode`` / ``TreeColumn``。",
+        "平铺行（用 ``DataTable``）；只要一列树的轻量浏览（用 ``TreeView``）。",
     ),
     "TreeView": (
         "层级结果视图：嵌套节点、多列、筛选保留祖先。",
         "文件树、依赖树、大纲等层级浏览。",
-        "可编辑单元格或分页网格（另起控件）。",
+        "按列排序的层级结果（用 ``TreeTable``）；可编辑单元格或分页网格（另起控件）。",
     ),
     "confirm": (
         "确认对话框。",

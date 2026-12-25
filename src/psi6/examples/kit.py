@@ -33,6 +33,7 @@ from psi6.ui.actions import ActionSpec, ActionStore
 from psi6.ui.app_shell import AppShell, NavDestination
 from psi6.ui.banner import Banner
 from psi6.ui.buttons import danger_button, ghost_button, primary_button, text_button
+from psi6.ui.chart import Chart, ChartSeries
 from psi6.ui.chrome import PageHeader
 from psi6.ui.collapsible import Collapsible
 from psi6.ui.column_picker import ColumnPicker, column_toggle_menu
@@ -59,6 +60,8 @@ from psi6.ui.status_progress import StatusProgress
 from psi6.ui.switch import Switch
 from psi6.ui.tab_view import TabView
 from psi6.ui.tone import Tone
+from psi6.ui.tree_table import TreeTable
+from psi6.ui.tree_view import TreeColumn, TreeNode
 from psi6.ui.workspace import Workspace
 
 
@@ -78,6 +81,8 @@ _DESTINATIONS = (
     NavDestination("choice", "选择", "sliders"),
     NavDestination("nav", "导航", "sidebar"),
     NavDestination("data", "数据", "table"),
+    NavDestination("treetable", "树表", "layers"),
+    NavDestination("charts", "图表", "activity"),
     NavDestination("shell", "壳", "sidebar"),
     NavDestination("formlab", "表单", "sliders"),
     NavDestination("inspect", "检查", "table"),
@@ -156,6 +161,8 @@ class KitWindow(DesktopWindow):
             "choice": self._page_choice,
             "nav": self._page_nav,
             "data": self._page_data,
+            "treetable": self._page_treetable,
+            "charts": self._page_charts,
             "shell": self._page_shell,
             "formlab": self._page_formlab,
             "inspect": self._page_inspect,
@@ -367,6 +374,84 @@ class KitWindow(DesktopWindow):
         column.addWidget(badges)
         column.addWidget(empty, stretch=1)
         column.addWidget(managed_row, stretch=2)
+        return self._wrap(header, body)
+
+    def _page_treetable(self) -> QWidget:
+        header = PageHeader(
+            "树表",
+            hint="from psi6.ui.tree_table import TreeTable。点表头排序：兄弟节点内重排，层级不变；再点切换方向，第三次还原。",
+            icon="layers",
+        )
+        table = TreeTable(
+            (
+                TreeColumn("name", "名称", stretch=True),
+                TreeColumn("kind", "类型"),
+                TreeColumn("size", "大小"),
+            )
+        )
+        table.set_nodes(
+            [
+                TreeNode(
+                    id="src",
+                    data={"name": "src", "kind": "目录", "size": 812},
+                    children=[
+                        TreeNode(id="a", data={"name": "alpha.py", "kind": "文件", "size": 34}),
+                        TreeNode(id="b", data={"name": "beta.py", "kind": "文件", "size": 210}),
+                        TreeNode(
+                            id="sub",
+                            data={"name": "inner", "kind": "目录", "size": 96},
+                            children=[
+                                TreeNode(
+                                    id="c", data={"name": "gamma.py", "kind": "文件", "size": 96}
+                                ),
+                            ],
+                        ),
+                    ],
+                ),
+                TreeNode(id="docs", data={"name": "docs", "kind": "目录", "size": 54}),
+                TreeNode(id="readme", data={"name": "README.md", "kind": "文件", "size": 12}),
+            ]
+        )
+        search = SearchField()
+        search.setPlaceholderText("筛选节点，命中链的祖先保留")
+        search.textChanged.connect(table.set_filter)
+        body = QWidget()
+        column = QVBoxLayout(body)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(12)
+        column.addWidget(search)
+        column.addWidget(table, stretch=1)
+        return self._wrap(header, body)
+
+    def _page_charts(self) -> QWidget:
+        header = PageHeader(
+            "图表",
+            hint="from psi6.ui.chart import Chart, ChartSeries。柱状 / 折线，系列色走语义 token；点图例显隐系列。",
+            icon="activity",
+        )
+        bars = Chart(kind="bar")
+        bars.set_categories(("一", "二", "三", "四"))
+        bars.set_series(
+            (
+                ChartSeries("通过", (12, 18, 9, 21), tone="success"),
+                ChartSeries("失败", (1, 0, 3, 0), tone="danger"),
+            )
+        )
+        lines = Chart(kind="line")
+        lines.set_categories(("周一", "周二", "周三", "周四", "周五"))
+        lines.set_series((ChartSeries("耗时", (8.2, 7.1, 9.4, 6.8, 7.9), tone="primary"),))
+        negative = Chart(kind="bar")
+        negative.set_categories(("Q1", "Q2", "Q3"))
+        negative.set_series((ChartSeries("净增", (14, -6, 22), tone="info"),))
+        empty_chart = Chart(kind="bar")
+        body = QWidget()
+        grid = QGridLayout(body)
+        grid.setContentsMargins(0, 0, 0, 0)
+        grid.setSpacing(12)
+        grid.addWidget(bars, 0, 0)
+        grid.addWidget(lines, 0, 1)
+        grid.addWidget(negative, 1, 0)
+        grid.addWidget(empty_chart, 1, 1)
         return self._wrap(header, body)
 
     def _page_feedback(self) -> QWidget:

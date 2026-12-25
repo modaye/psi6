@@ -90,6 +90,9 @@ class _TreeModel(QAbstractItemModel):
     def __init__(self, host: TreeView) -> None:
         super().__init__(host)
         self._host = host
+        # 兄弟节点排序钩子（TreeTable 用）：None 表示按给定顺序显示。
+        # 签名 (nodes) -> nodes，只重排同一父节点下的兄弟，不动层级。
+        self._sorter: Callable[[Sequence[TreeNode]], list[TreeNode]] | None = None
         # id(node) -> 原始子节点（用户给的，或懒加载取回的）
         self._source: dict[int, list[TreeNode]] = {_ROOT_KEY: []}
         # id(node) -> 当前筛选下显示的子节点
@@ -133,6 +136,8 @@ class _TreeModel(QAbstractItemModel):
                 self._display[id(node)] = kids
                 self._parents[id(node)] = parent
                 out.append(node)
+        if self._sorter is not None:
+            out = self._sorter(out)
         return out
 
     # -- QAbstractItemModel 实现 -----------------------------------------
@@ -245,9 +250,11 @@ class _TreeModel(QAbstractItemModel):
         self._source[key] = list(children)
         for child in children:
             self._index_subtree(child)
-        self._display[key] = list(children)
+        # 排序只作用于显示顺序；_source 保留调用方给出的原始顺序。
+        shown = self._sorter(children) if self._sorter is not None else list(children)
+        self._display[key] = shown
         if node is None:
-            self._roots = list(children)
+            self._roots = shown
             self._parents.update({id(c): None for c in children})
         else:
             self._parents.update({id(c): node for c in children})

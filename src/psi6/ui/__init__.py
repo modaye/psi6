@@ -15,6 +15,7 @@ from psi6.ui.buttons import (
     set_loading,
     text_button,
 )
+from psi6.ui.chart import Chart, ChartSeries
 from psi6.ui.chat import Composer, MessageList
 from psi6.ui.check_list import CheckItem, CheckList
 from psi6.ui.chrome import Card, PageHeader, Panel, StatCard
@@ -80,6 +81,7 @@ from psi6.ui.toast import ToastCard, ToastHost
 from psi6.ui.tone import Tone
 from psi6.ui.transport import TransportBar
 from psi6.ui.tray import TrayIcon
+from psi6.ui.tree_table import TreeTable
 from psi6.ui.tree_view import TreeColumn, TreeNode, TreeView
 from psi6.ui.underline_tabs import UnderlineTabs
 from psi6.ui.workbench import ChangeList, ChangeRow, ToolTile
@@ -98,6 +100,8 @@ __all__ = [
     "Card",
     "ChangeList",
     "ChangeRow",
+    "Chart",
+    "ChartSeries",
     "CheckItem",
     "CheckList",
     "Collapsible",
@@ -176,6 +180,7 @@ __all__ = [
     "UnderlineTabs",
     "TreeColumn",
     "TreeNode",
+    "TreeTable",
     "TreeView",
     "attach_context_menu",
     "build_menu",
