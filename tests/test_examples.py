@@ -3,12 +3,27 @@
 from __future__ import annotations
 
 import ast
+import json
 import subprocess
 import sys
 from pathlib import Path
 
 from psi6.examples import task_job
 from psi6.runtime.tasks import TaskRunner, TaskStatus
+
+
+def test_gallery_lists_examples_as_json() -> None:
+    completed = subprocess.run(
+        [sys.executable, "-m", "psi6", "gallery", "--json"],
+        check=False,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert completed.returncode == 0
+    entries = json.loads(completed.stdout)
+    assert {item["id"] for item in entries} >= {"quick-start", "task", "dashboard"}
+    assert all(item["category"] and item["description"] for item in entries)
 
 
 def test_examples_use_public_imports() -> None:
