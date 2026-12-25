@@ -20,6 +20,7 @@ def test_template_uses_public_imports() -> None:
         "psi6.ui.log_panel",
         "psi6.ui.status_progress",
         "psi6.ui.workspace",
+        "PySide6.QtCore",
         "PySide6.QtWidgets",
     }
     for path in sorted(_TEMPLATE.glob("*.py")):
