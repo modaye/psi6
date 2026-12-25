@@ -230,9 +230,7 @@ class Chart(QWidget):
             text_x = x + _SWATCH + _SWATCH_GAP
             text_color = "disabled" if hidden else "muted"
             painter.setPen(as_color(token_color(text_color)))
-            text = painter.fontMetrics().elidedText(
-                item.name, Qt.TextElideMode.ElideRight, 160
-            )
+            text = painter.fontMetrics().elidedText(item.name, Qt.TextElideMode.ElideRight, 160)
             painter.drawText(QPointF(text_x, y + height), text)
             width = _SWATCH + _SWATCH_GAP + metrics.horizontalAdvance(text)
             rects.append((item.name, QRectF(x, y, width, height)))
@@ -304,9 +302,7 @@ class Chart(QWidget):
         for item in visible:
             path = QPainterPath()
             for category in range(len(self._categories)):
-                point = QPointF(
-                    layout.center_x(category), layout.y_of(item.values[category])
-                )
+                point = QPointF(layout.center_x(category), layout.y_of(item.values[category]))
                 if category == 0:
                     path.moveTo(point)
                 else:
@@ -349,9 +345,7 @@ class Chart(QWidget):
         category = int(offset / layout.band) if layout.band > 0 else 0
         return max(0, min(category, len(self._categories) - 1))
 
-    def _series_at(
-        self, layout: _ChartLayout, category: int, position: QPointF
-    ) -> int | None:
+    def _series_at(self, layout: _ChartLayout, category: int, position: QPointF) -> int | None:
         """命中的系列：柱状看子带，折线找最近点。"""
 
         if not layout.visible:
