@@ -18,6 +18,7 @@ from PySide6.QtWidgets import QApplication, QMainWindow, QWidget
 from psi6.runtime.config import ConfigStore
 from psi6.runtime.errors import install_exception_hooks, uninstall_exception_hooks
 from psi6.runtime.notifications import Notifier
+from psi6.runtime.qt_alive import qt_alive
 from psi6.runtime.qt_env import install_app_fonts, install_qt_message_filter, prepare_qt_environment
 from psi6.runtime.single_instance import SingleInstance, instance_key
 from psi6.runtime.tasks import TaskRunner
@@ -353,7 +354,12 @@ class App:
         if self._density_mode != "auto":
             return self._density_mode
         window = self._window
-        if not isinstance(window, QWidget) or window.width() <= 0 or window.height() <= 0:
+        if (
+            not isinstance(window, QWidget)
+            or not qt_alive(window)
+            or window.width() <= 0
+            or window.height() <= 0
+        ):
             return None
         width, height = window.width(), window.height()
         scale = _HIGH_DPI_SCALE if self._window_dpr() >= 2 else 1.0
@@ -365,7 +371,7 @@ class App:
         """主窗口的像素比；拿不到或出错时回落到 ``1.0``，不让几何判断抛异常。"""
 
         window = self._window
-        if window is None:
+        if window is None or not qt_alive(window):
             return 1.0
         with contextlib.suppress(Exception):
             return float(window.devicePixelRatio() or 1.0)
@@ -637,6 +643,38 @@ class App:
         self.notifier.bind_toast_host(ToastHost(anchor))
         install_exception_hooks(app, parent=window, notifier=self.notifier, owner=self)
         return True
+
+    def adopt_window(self, window: QWidget) -> None:
+        """把事件循环里的主窗口换成 ``window``。
+
+        开发态热重载在 ``build(app)`` 得到新窗口后调用。不显示窗口，也不再次
+        进入 ``run``。进程、主题、``TaskRunner`` 和进行中的任务都留在原处。
+        托盘和悬浮球仍挂在首次 ``run`` 的窗口上；``dev`` 默认不打开它们。
+        """
+
+        qt_app = self._ensure()
+        old = self._window
+        watcher = self._geo_watcher
+        if old is not None and watcher is not None and old is not window:
+            with contextlib.suppress(RuntimeError):
+                old.removeEventFilter(watcher)
+        self._window = window
+        if watcher is not None:
+            window.installEventFilter(watcher)
+            self._density_bound = True
+        else:
+            self._density_bound = False
+            self._bind_density()
+        if isinstance(window, QMainWindow):
+            self.notifier.bind_status_bar(window.statusBar())
+            anchor = window.centralWidget() or window
+        else:
+            self.notifier.bind_status_bar(None)
+            anchor = window
+        self.notifier.bind_toast_host(ToastHost(anchor))
+        install_exception_hooks(qt_app, parent=window, notifier=self.notifier, owner=self)
+        self._applied_style = None
+        self._recompute_density()
 
 
 def raise_window(window: QWidget) -> None:
