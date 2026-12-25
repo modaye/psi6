@@ -125,10 +125,7 @@ def main(argv: list[str] | None = None) -> int:
             stream.reconfigure(encoding="utf-8")
     args = list(sys.argv[1:] if argv is None else argv)
     if args and args[0] in {"-h", "--help"}:
-        sys.stdout.write(
-            "psi6 dev — 监视项目并热重载窗口\n\n"
-            "  python -m psi6 dev [目录]\n"
-        )
+        sys.stdout.write("psi6 dev — 监视项目并热重载窗口\n\n  python -m psi6 dev [目录]\n")
         return 0
     unknown = [arg for arg in args if arg.startswith("-")]
     if unknown:
@@ -206,11 +203,7 @@ class FileWatcher(QObject):
         """相对快照有变化的 ``.py`` 路径，含新增和删除。"""
 
         current = scan_mtimes(self._root)
-        changed = [
-            path
-            for path, stamp in current.items()
-            if self._snapshot.get(path) != stamp
-        ]
+        changed = [path for path, stamp in current.items() if self._snapshot.get(path) != stamp]
         changed.extend(path for path in self._snapshot if path not in current)
         return sorted(changed)
 
@@ -360,14 +353,12 @@ class DevSession:
     def _validate_root(self) -> None:
         if not self.root.is_dir():
             raise FileNotFoundError(f"项目目录不存在：{self.root}")
-        missing = [
-            name
-            for name in (_THEME_FILE, _WINDOW_FILE)
-            if not (self.root / name).is_file()
-        ]
+        missing = [name for name in (_THEME_FILE, _WINDOW_FILE) if not (self.root / name).is_file()]
         if missing:
             joined = "、".join(missing)
-            raise FileNotFoundError(f"{self.root} 缺少 {joined}。dev 沿用模板的 theme.py 与 window.py")
+            raise FileNotFoundError(
+                f"{self.root} 缺少 {joined}。dev 沿用模板的 theme.py 与 window.py"
+            )
 
     def _ensure_sys_path(self) -> None:
         root_str = str(self.root)

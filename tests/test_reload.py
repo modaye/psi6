@@ -57,7 +57,7 @@ def _write_project(root: Path, *, title: str = "Desk", primary: str = "#4d7c5a")
     )
     _write(
         root / "job.py",
-        '''
+        """
         import threading
 
         GATE = threading.Event()
@@ -69,7 +69,7 @@ def _write_project(root: Path, *, title: str = "Desk", primary: str = "#4d7c5a")
                     raise InterruptedError
             on_progress(1, 1, "完成")
             return "完成"
-        ''',
+        """,
     )
     _write(
         root / "window.py",
@@ -88,7 +88,7 @@ def _write_project(root: Path, *, title: str = "Desk", primary: str = "#4d7c5a")
     )
     _write(
         root / "app.py",
-        '''
+        """
         from psi6 import App
         from theme import Desk
         from window import build
@@ -96,7 +96,7 @@ def _write_project(root: Path, *, title: str = "Desk", primary: str = "#4d7c5a")
         def main() -> int:
             app = App("desk", theme=Desk)
             return app.run(build(app))
-        ''',
+        """,
     )
 
 
@@ -153,7 +153,7 @@ def test_theme_change_keeps_the_same_window(qtbot: QtBot, project: Path, tmp_pat
 
     _write(
         project / "theme.py",
-        '''
+        """
         from psi6 import Theme
 
         class Desk(Theme):
@@ -161,7 +161,7 @@ def test_theme_change_keeps_the_same_window(qtbot: QtBot, project: Path, tmp_pat
             base = "dark"
             style = "modern"
             color_primary = "#aa5500"
-        ''',
+        """,
     )
     assert session.reload_now() is True
     assert session.window is window
@@ -182,7 +182,7 @@ def test_window_change_rebuilds_and_keeps_runner(
 
     _write(
         project / "window.py",
-        '''
+        """
         from psi6 import App, DesktopWindow
         from psi6.ui.buttons import primary_button
 
@@ -193,7 +193,7 @@ def test_window_change_rebuilds_and_keeps_runner(
             window.set_body(start)
             window.statusBar().showMessage("就绪")
             return window
-        ''',
+        """,
     )
     assert session.reload_now() is True
     new = session.window
@@ -212,15 +212,15 @@ def test_job_change_rebuilds_window(qtbot: QtBot, project: Path, tmp_path: Path)
     old = session.window
     _write(
         project / "job.py",
-        '''
+        """
         def run_job(*, on_progress, on_log, is_cancelled) -> str:
             on_progress(1, 1, "完成")
             return "完成"
-        ''',
+        """,
     )
     _write(
         project / "window.py",
-        '''
+        """
         from psi6 import App, DesktopWindow
         from psi6.ui.buttons import primary_button
 
@@ -229,7 +229,7 @@ def test_job_change_rebuilds_window(qtbot: QtBot, project: Path, tmp_path: Path)
             start = primary_button("开始")
             window.set_body(start)
             return window
-        ''',
+        """,
     )
     assert session.reload_now() is True
     assert session.window is not old
@@ -239,9 +239,7 @@ def test_job_change_rebuilds_window(qtbot: QtBot, project: Path, tmp_path: Path)
     session.stop()
 
 
-def test_inflight_task_survives_window_rebuild(
-    qtbot: QtBot, project: Path, tmp_path: Path
-) -> None:
+def test_inflight_task_survives_window_rebuild(qtbot: QtBot, project: Path, tmp_path: Path) -> None:
     session = _session(qtbot, project, tmp_path)
     import job
 
@@ -252,7 +250,7 @@ def test_inflight_task_survives_window_rebuild(
 
     _write(
         project / "window.py",
-        '''
+        """
         from psi6 import App, DesktopWindow
         from psi6.ui.buttons import primary_button
 
@@ -261,7 +259,7 @@ def test_inflight_task_survives_window_rebuild(
             start = primary_button("开始")
             window.set_body(start)
             return window
-        ''',
+        """,
     )
     assert session.reload_now() is True
     assert session.app.runner is runner
@@ -294,19 +292,17 @@ def test_syntax_error_keeps_old_window(qtbot: QtBot, project: Path, tmp_path: Pa
     session.stop()
 
 
-def test_failed_rebuild_restores_hidden_window(
-    qtbot: QtBot, project: Path, tmp_path: Path
-) -> None:
+def test_failed_rebuild_restores_hidden_window(qtbot: QtBot, project: Path, tmp_path: Path) -> None:
     session = _session(qtbot, project, tmp_path)
     old = session.window
     _write(
         project / "window.py",
-        '''
+        """
         from psi6 import App, DesktopWindow
 
         def build(app: App) -> DesktopWindow:
             raise RuntimeError("build exploded")
-        ''',
+        """,
     )
     assert session.reload_now() is False
     assert session.window is old
@@ -321,7 +317,7 @@ def test_watcher_debounces_theme_edit(qtbot: QtBot, project: Path, tmp_path: Pat
     window = session.window
     _write(
         project / "theme.py",
-        '''
+        """
         from psi6 import Theme
 
         class Desk(Theme):
@@ -329,7 +325,7 @@ def test_watcher_debounces_theme_edit(qtbot: QtBot, project: Path, tmp_path: Pat
             base = "dark"
             style = "modern"
             color_primary = "#2266aa"
-        ''',
+        """,
     )
     qtbot.waitUntil(
         lambda: session.app.tokens.color_primary == "#2266aa",
