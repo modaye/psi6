@@ -104,10 +104,14 @@ def test_legend_click_toggles_series(qtbot: QtBot) -> None:
     name, rect = chart._legend_rects[0]
     toggled: list[tuple[str, bool]] = []
     chart.series_toggled.connect(lambda n, v: toggled.append((n, v)))
-    qtbot.mouseClick(chart, Qt.MouseButton.LeftButton, pos=QPoint(int(rect.center().x()), int(rect.center().y())))
+    qtbot.mouseClick(
+        chart, Qt.MouseButton.LeftButton, pos=QPoint(int(rect.center().x()), int(rect.center().y()))
+    )
     assert toggled == [(name, False)]
     assert name in chart._hidden
-    qtbot.mouseClick(chart, Qt.MouseButton.LeftButton, pos=QPoint(int(rect.center().x()), int(rect.center().y())))
+    qtbot.mouseClick(
+        chart, Qt.MouseButton.LeftButton, pos=QPoint(int(rect.center().x()), int(rect.center().y()))
+    )
     assert toggled == [(name, False), (name, True)]
     assert name not in chart._hidden
 

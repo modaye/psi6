@@ -33,10 +33,7 @@ def _sample_tree() -> list[TreeNode]:
 def _visible_ids(table: TreeTable, parent: QModelIndex | None = None) -> list[str]:
     model = table._model
     base = _root() if parent is None else parent
-    return [
-        model.index(row, 0, base).internalPointer().id
-        for row in range(model.rowCount(base))
-    ]
+    return [model.index(row, 0, base).internalPointer().id for row in range(model.rowCount(base))]
 
 
 def test_sort_reorders_siblings_but_keeps_hierarchy(qtbot: QtBot) -> None:
