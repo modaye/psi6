@@ -17,6 +17,9 @@ import sys
 def main() -> None:
     """按参数分发参考窗口、控件索引、规范检查或开发命令。"""
 
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
     if len(sys.argv) > 1 and sys.argv[1] in {"-h", "--help"}:
         _print_help()
         return

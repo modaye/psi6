@@ -232,7 +232,23 @@ def _cli_env() -> dict[str, str]:
     env = os.environ.copy()
     env["QT_QPA_PLATFORM"] = "offscreen"
     env["PYTHONUNBUFFERED"] = "1"
+    env["PYTHONIOENCODING"] = "utf-8"
+    env["PYTHONUTF8"] = "1"
     return env
+
+
+def _run_cli(args: list[str], *, timeout: float) -> subprocess.CompletedProcess[str]:
+    """跑 ``python -m psi6 ...``。Windows 默认 cp1252，这里固定按 UTF-8 读输出。"""
+
+    return subprocess.run(
+        [sys.executable, "-m", "psi6", *args],
+        check=False,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        env=_cli_env(),
+        timeout=timeout,
+    )
 
 
 def _walk_texts(payload: dict) -> set[str]:
@@ -246,14 +262,7 @@ def _walk_texts(payload: dict) -> set[str]:
 
 
 def test_inspect_cli_json_reads_template_window() -> None:
-    completed = subprocess.run(
-        [sys.executable, "-m", "psi6", "inspect", str(_TEMPLATE), "--json"],
-        check=False,
-        capture_output=True,
-        text=True,
-        env=_cli_env(),
-        timeout=30,
-    )
+    completed = _run_cli(["inspect", str(_TEMPLATE), "--json"], timeout=30)
     assert completed.returncode == 0, completed.stderr
     payload = json.loads(completed.stdout)
     texts = _walk_texts(payload)
@@ -268,14 +277,7 @@ def test_inspect_cli_json_reads_template_window() -> None:
 
 def test_inspect_cli_shot_writes_png(tmp_path: Path) -> None:
     shot = tmp_path / "inspect.png"
-    completed = subprocess.run(
-        [sys.executable, "-m", "psi6", "inspect", str(_TEMPLATE), "--shot", str(shot)],
-        check=False,
-        capture_output=True,
-        text=True,
-        env=_cli_env(),
-        timeout=30,
-    )
+    completed = _run_cli(["inspect", str(_TEMPLATE), "--shot", str(shot)], timeout=30)
     assert completed.returncode == 0, completed.stderr
     assert shot.is_file()
     data = shot.read_bytes()
@@ -284,13 +286,7 @@ def test_inspect_cli_shot_writes_png(tmp_path: Path) -> None:
 
 
 def test_module_help_lists_dev_and_inspect() -> None:
-    completed = subprocess.run(
-        [sys.executable, "-m", "psi6", "--help"],
-        check=False,
-        capture_output=True,
-        text=True,
-        timeout=15,
-    )
+    completed = _run_cli(["--help"], timeout=15)
     assert completed.returncode == 0, completed.stderr
     assert "python -m psi6 dev" in completed.stdout
     assert "python -m psi6 inspect" in completed.stdout
@@ -321,17 +317,11 @@ def test_inspect_cli_live_json_and_shot(tmp_path: Path) -> None:
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
+        encoding="utf-8",
     )
     try:
         _wait_for_inspect_health()
-        live = subprocess.run(
-            [sys.executable, "-m", "psi6", "inspect", "--live", "--json"],
-            check=False,
-            capture_output=True,
-            text=True,
-            env=env,
-            timeout=15,
-        )
+        live = _run_cli(["inspect", "--live", "--json"], timeout=15)
         assert live.returncode == 0, live.stderr
         payload = json.loads(live.stdout)
         texts = _walk_texts(payload)
@@ -343,22 +333,7 @@ def test_inspect_cli_live_json_and_shot(tmp_path: Path) -> None:
         assert desk["geometry"]["height"] > 0
 
         shot = tmp_path / "live-inspect.png"
-        pictured = subprocess.run(
-            [
-                sys.executable,
-                "-m",
-                "psi6",
-                "inspect",
-                "--live",
-                "--shot",
-                str(shot),
-            ],
-            check=False,
-            capture_output=True,
-            text=True,
-            env=env,
-            timeout=15,
-        )
+        pictured = _run_cli(["inspect", "--live", "--shot", str(shot)], timeout=15)
         assert pictured.returncode == 0, pictured.stderr
         assert shot.read_bytes().startswith(_PNG_MAGIC)
     finally:
