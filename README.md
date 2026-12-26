@@ -1,24 +1,56 @@
 # psi6
 
-给编码 Agent 用的 PySide6 桌面框架：运行时、后台任务、Python 主题与窗口外壳。新窗口用 `Workspace` 放工具栏、面包屑和左右栏（栏可显隐，布局可持久化）；多份文档用 `TabView` 的标签页；结果用 `DataTable` 排序筛选；参数用 `pydantic_form`，校验错误留在字段下；侧栏换页用 `AppShell`。
+给编码 Agent 用的 PySide6 桌面框架：运行时、后台任务、Python 主题与窗口外壳。
 
-> **状态**：0.8.0。根包公开入口（`psi6.api.STABLE`）在 0.x 内职责不变；控件层（`psi6.ui`）可用但不逐个承诺稳定级别。默认色板已定为石墨铜，字段名稳定，可选皮肤仍用同一组字段。0.8.0 新增浮动交互（`FloatingButton` / `DesktopFloatIcon` / `RadialMenu`）与共享动作层（`ActionSpec` / `ActionStore`）。详见「稳定边界」。
+[![CI](https://github.com/modaye/psi6/actions/workflows/ci.yml/badge.svg)](https://github.com/modaye/psi6/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/psi6.svg)](https://pypi.org/project/psi6/)
+[![Python](https://img.shields.io/pypi/pyversions/psi6.svg)](https://pypi.org/project/psi6/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-## 要求与支持平台
+新窗口用 `Workspace` 放工具栏、面包屑和左右栏（栏可显隐，布局可持久化）；多份文档用 `TabView` 的标签页；结果用 `DataTable` 排序筛选；参数用 `pydantic_form`，校验错误留在字段下；侧栏换页用 `AppShell`。
 
-- **Python**：≥ 3.13。CI 在 3.13 上跑 Windows、Ubuntu、macOS，并在 Ubuntu 上另跑 3.14。尚未在 3.14 上做过桌面视觉验收。
-- **依赖**：`pyside6>=6.8`、`pydantic>=2.11`（Qt 是较大的二进制依赖，首次安装会拉取对应平台的 wheel）
-- **已验证**：Windows 本机，常规 DPI
-- **待补验证**：macOS、Linux，以及高 DPI（150%+）缩放——交互与视觉尚未在这些环境完整跑过。CI 已在三平台执行 wheel 冒烟测试，但功能/视觉验证待补。
+> **状态**：0.8.0。根包公开入口（`psi6.api.STABLE`）在 0.x 内职责不变；控件层（`psi6.ui`）可用但不逐个承诺稳定级别。默认色板已定为石墨铜，字段名稳定，可选皮肤仍用同一组字段。0.8.0 新增浮动交互（`FloatingButton` / `DesktopFloatIcon` / `RadialMenu`）与共享动作层（`ActionSpec` / `ActionStore`）。详见 [稳定边界](#稳定边界080)。
+
+## 演示
+
+浅色和深色是同一套石墨铜。画布暖白或暖炭，主色是铜，成功是绿。`style` 只选 `modern` 或 `compact`。样例 `python -m psi6 kit` 使用默认浅色；铜只用在主操作、焦点和选中上。
+
+<p align="center">
+  <img src="docs/images/showroom-light.png" alt="浅色概览：石墨铜样例工作台" width="48%">
+  <img src="docs/images/showroom-dark.png" alt="深色概览：同一套角色的深色主题" width="48%">
+</p>
+
+按钮、输入、反馈和抽屉：
+
+<p align="center">
+  <img src="docs/images/buttons.png" alt="按钮：变体、尺寸、状态与图标按钮" width="48%">
+  <img src="docs/images/inputs.png" alt="输入：文本、选择、勾选、单选与开关" width="48%">
+</p>
+<p align="center">
+  <img src="docs/images/feedback.png" alt="反馈：Toast、加载、骨架与进度" width="48%">
+  <img src="docs/images/drawer.png" alt="抽屉：从右侧打开的详情面板" width="48%">
+</p>
+
+安装后可打开示例：
+
+```bash
+python -m psi6 gallery
+```
+
+`python -m psi6` 打开文件索引，用来看开始、取消、状态栏进度和日志怎么接在一起，不是要复制的行业模板。`python -m psi6 kit` 打开样例工作台；`python -m psi6 kit --workbench` 打开带状态矩阵的组件目录。
 
 ## 安装
 
-```powershell
+需要 Python ≥ 3.13。
+
+```bash
 pip install psi6
 python -m psi6 gallery
 ```
 
-## 5 分钟快速开始
+依赖是 `pyside6>=6.8`、`pydantic>=2.11`。Qt 是较大的二进制依赖，首次安装会拉取对应平台的 wheel。
+
+## 快速开始
 
 ```python
 from psi6 import App, DesktopWindow
@@ -41,37 +73,34 @@ raise SystemExit(app.run(window))
 
 开始和取消是分开的按钮。进度没有指定位置时，用 `StatusProgress(window.statusBar())`。不要把开始、取消和进度排成一行。
 
-组件目录里先看 **壳**、**检查**、**密度**。`python -m psi6` 打开文件索引，用来看开始、取消、状态栏进度和日志怎么接在一起，不是要复制的行业模板。
+组件目录里先看 **壳**、**检查**、**密度**。
 
-`python -m psi6 gallery` 打开统一示例入口；`python -m psi6 kit` 保留为组件工作台，默认命令仍打开文件索引示例。
+## 命令行
 
-Agent 路径：先用 `catalog --json` 查控件，再看 gallery 示例，完成后用 `check <目录>` 检查约束。
+| 命令 | 作用 |
+| --- | --- |
+| `python -m psi6` | 打开文件索引示例 |
+| `python -m psi6 gallery` | 打开示例画廊 |
+| `python -m psi6 kit` | 打开样例工作台 |
+| `python -m psi6 kit --workbench` | 打开组件与主题预览 |
+| `python -m psi6 catalog --json` | 列出公开控件、构造参数和适用场景 |
+| `python -m psi6 check <目录>` | 检查业务代码是否绕开框架 |
+| `python -m psi6 theme --check` | 检查内置主题对比度；`--json` 输出 token 和诊断 |
+| `python -m psi6 dev [目录]` | 监视模板约定的 `theme.py` / `window.py` / `job.py` |
+| `python -m psi6 inspect [目录] --json` | 导出界面 JSON 快照 |
 
-`python -m psi6 catalog --json` 输出全部公开控件、构造参数和适用场景，Agent 不必读源码就能选控件。`python -m psi6 check <目录>` 检查业务代码有没有直接创建 `QApplication`、手写 `QThread`、调用 `QFileDialog` 或写内联 QSS。`python -m psi6 theme --check` 检查内置主题的对比度，`--json` 输出 token 和诊断。
+Agent 路径：先用 `catalog --json` 查控件，再看 gallery 示例，完成后用 `check <目录>` 检查约束。`python -m psi6 catalog --json` 输出全部公开控件、构造参数和适用场景，Agent 不必读源码就能选控件。`python -m psi6 check <目录>` 检查业务代码有没有直接创建 `QApplication`、手写 `QThread`、调用 `QFileDialog` 或写内联 QSS。
 
-开发项目时用 `python -m psi6 dev [目录]` 监视模板约定的 `theme.py` / `window.py` / `job.py`。只改主题时窗口不关；改页面则重建窗口，进程和进行中的任务留下。核对界面用 `python -m psi6 inspect [目录] --json`，读正在跑的 `dev` 用 `inspect --live --json`，截图用 `inspect --shot artifacts/inspect.png`。这两条命令不进 `psi6.api.STABLE`。
+开发项目时用 `python -m psi6 dev [目录]`。只改主题时窗口不关；改页面则重建窗口，进程和进行中的任务留下。核对界面用 `python -m psi6 inspect [目录] --json`，读正在跑的 `dev` 用 `inspect --live --json`，截图用 `inspect --shot artifacts/inspect.png`。`dev` / `inspect` 不进 `psi6.api.STABLE`。
 
-浅色和深色是同一套石墨铜。画布暖白或暖炭，主色是铜，成功是绿。`style` 只选 `modern` 或 `compact`。
+## 要求与支持平台
 
-## 外观
+- **Python**：≥ 3.13。CI 在 3.13 上跑 Windows、Ubuntu、macOS，并在 Ubuntu 上另跑 3.14。尚未在 3.14 上做过桌面视觉验收。
+- **依赖**：`pyside6>=6.8`、`pydantic>=2.11`（Qt 是较大的二进制依赖，首次安装会拉取对应平台的 wheel）
+- **已验证**：Windows 本机，常规 DPI
+- **待补验证**：macOS、Linux，以及高 DPI（150%+）缩放——交互与视觉尚未在这些环境完整跑过。CI 已在三平台执行 wheel 冒烟测试，但功能/视觉验证待补。
 
-`python -m psi6 kit` 打开样例。浅色画布是暖白，铜只用在主操作、焦点和选中上。深色是同一套角色。
-
-![浅色概览](docs/images/showroom-light.png)
-
-![深色概览](docs/images/showroom-dark.png)
-
-按钮、输入、反馈和抽屉：
-
-![按钮](docs/images/buttons.png)
-
-![输入](docs/images/inputs.png)
-
-![反馈](docs/images/feedback.png)
-
-![抽屉](docs/images/drawer.png)
-
-## 稳定边界（0.7.0）
+## 稳定边界（0.8.0）
 
 | 层 | 兼容 |
 | --- | --- |
@@ -82,32 +111,11 @@ Agent 路径：先用 `catalog --json` 查控件，再看 gallery 示例，完�
 
 - 根包只导出 `psi6.api.STABLE` 名单：`App`、`TaskRunner`、`TaskHandle`、`TaskStatus`、`JobOutcome`、`Theme`、`Tokens`、`contrast_notes`、`DesktopWindow`、`TitleBar`、`TrayIcon`。其它控件从 `psi6.ui` 导入。
 - 主题 `Tokens` 的字段名与 `Theme` 子类接口是稳定契约。默认色板定为石墨铜；可选皮肤仍用同一组字段覆盖主色。
-- 破坏性变更写入 `MIGRATION.md` 并升一个次版本。
+- 破坏性变更写入 [`MIGRATION.md`](MIGRATION.md) 并升一个次版本。
 
 ## 一页窗口
 
-默认用 Qt 标题栏。只有明确要求无边框时才传 `frameless=True`。
-
-```python
-from psi6 import App, DesktopWindow
-from psi6.ui.buttons import ghost_button, primary_button
-from psi6.ui.data_table import DataTable
-from psi6.ui.workspace import Workspace
-
-app = App("demo")
-window = DesktopWindow(title="演示")
-work = Workspace()
-work.set_crumbs(["文件", "索引"])
-work.toolbar.add_primary(primary_button("开始"))
-work.toolbar.add_secondary(ghost_button("取消"))
-table = DataTable(("name", "value"))
-table.set_rows([{"name": "记录", "value": 1}])
-work.set_pane("center", table)
-window.set_body(work)
-raise SystemExit(app.run(window))
-```
-
-开始和取消是分开的按钮。进度没有指定位置时，用 `StatusProgress(window.statusBar())`。不要把开始、取消和进度排成一行。
+默认用 Qt 标题栏。只有明确要求无边框时才传 `frameless=True`。窗口骨架见上面的 [快速开始](#快速开始)。
 
 参数表由模型生成。`group` 出分组标题，`search` 让选项可以输入筛选。控件能接受的值仍以模型校验为准，错误文字留在该字段下。
 
@@ -320,7 +328,7 @@ table.context_menu(row_menu)
 
 ## 列管理
 
-按 ADR 0003 的约定，列管理**单独成控件**，不塞进 `DataTable`。`DataTable` 只提供四个读写口：
+列管理**单独成控件**，不塞进 `DataTable`。`DataTable` 只提供四个读写口：
 
 ```python
 from psi6.ui import ColumnPicker
@@ -359,7 +367,7 @@ picker.columns_changed.connect(table.set_visible_columns)
 
 先打开**示例画廊**挑一个用例，像 web UI 那样看 psi6 能拼出什么：
 
-```powershell
+```bash
 python -m psi6 gallery
 ```
 
@@ -367,14 +375,14 @@ python -m psi6 gallery
 
 安装后可单独核对各示例能否启动：
 
-```powershell
+```bash
 python -m psi6.examples.minimal --check
 python -m psi6.examples.task_job --check
 python -m psi6.examples.custom_theme --check
 python -m psi6.examples.task_status --check
 ```
 
-`python -m psi6 kit` 打开样例工作台；`python -m psi6 kit --workbench` 打开组件与主题预览；`python -m psi6 file_index` 看开始/取消/状态栏进度/日志如何组合在一个窗口里。
+`python -m psi6 kit` 打开样例工作台；`python -m psi6 kit --workbench` 打开组件与主题预览；`python -m psi6` 看开始/取消/状态栏进度/日志如何组合在一个窗口里。
 
 关窗口、点取消、应用退出是三件事。
 
@@ -386,7 +394,7 @@ python -m psi6.examples.task_status --check
 
 ## 开发
 
-```powershell
+```bash
 uv sync --extra dev
 uv run pytest
 uv run pytest --cov=psi6   # 覆盖率低于 80% 会失败
@@ -406,8 +414,7 @@ MIT，见 [`LICENSE`](LICENSE)。
 | --- | --- |
 | [`skills/psi6-desktop/SKILL.md`](skills/psi6-desktop/SKILL.md) | Agent 写窗口时要遵守的约定 |
 | [`skills/psi6-desktop/template/`](skills/psi6-desktop/template/) | 新项目复制这里，在该目录执行 `python app.py --check` |
-| [`docs/components.md`](docs/components.md) | 这一阶段常用的 `psi6.ui` 控件清单 |
-| [`docs/adr/0003-workbench.md`](docs/adr/0003-workbench.md) | 旗舰方向。色板等三个原型的真实窗口通过后再冻结 |
-| [`docs/adr/0002-roadmap.md`](docs/adr/0002-roadmap.md) | 0.5 / 0.6 的发布门禁与路线 |
+| [`docs/design/0.8.0/09-tree-table.md`](docs/design/0.8.0/09-tree-table.md) | `TreeTable` 的设计规格 |
+| [`docs/design/0.8.0/10-chart.md`](docs/design/0.8.0/10-chart.md) | `Chart` 的设计规格 |
 | [`MIGRATION.md`](MIGRATION.md) | 升级时要改的调用 |
 | [`CHANGELOG.md`](CHANGELOG.md) | 破坏性变更与版本说明 |
